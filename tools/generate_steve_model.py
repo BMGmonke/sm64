@@ -7,14 +7,17 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "actors/wooden_signpost/model.inc.c"
 source = SOURCE.read_text()
 
-# Use the sign board mesh only. The post and sign-face textures are excluded.
-mesh_match = re.search(
-    r"const Gfx wooden_signpost_seg3_dl_0302DC40\[\] = \{([\s\S]*?)\n\};",
-    source,
-)
-if not mesh_match:
-    raise SystemExit("Could not find wooden sign board mesh display list")
-mesh_body = mesh_match.group(1)
+# Use both board faces; exclude the pole and all sign textures.
+mesh_bodies = []
+for display_list in ("0302DC40", "0302DCD0"):
+    mesh_match = re.search(
+        rf"const Gfx wooden_signpost_seg3_dl_{display_list}\[\] = \{{([\s\S]*?)\n\}};",
+        source,
+    )
+    if not mesh_match:
+        raise SystemExit(f"Could not find sign board display list {display_list}")
+    mesh_bodies.append(mesh_match.group(1))
+mesh_body = "\n".join(mesh_bodies)
 
 vertex_arrays = {}
 for match in re.finditer(
