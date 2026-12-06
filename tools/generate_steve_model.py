@@ -122,15 +122,8 @@ with out.open("w") as f:
         write_vertices(f, name, "overlay", overlay)
         f.write(f"const Gfx steve_{name}_dl[] = {{\n")
         f.write("    gsDPPipeSync(),\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
-        f.write("    gsDPSetTextureLOD(G_TL_TILE),\n")
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
+        f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\n")
         f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\n")
-        f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
-        base_tex = "steve_skin_lower_texture" if part["base_bank"] else "steve_skin_texture"
-        overlay_tex = "steve_skin_lower_texture" if part["overlay_bank"] else "steve_skin_texture"
-        f.write(f"    gsDPLoadTextureBlock({base_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
