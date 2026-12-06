@@ -64,6 +64,10 @@ with out.open("w") as f:
             f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\n")
         f.write("};\n")
         f.write(f"const Gfx steve_{name}_dl[] = {{\n")
+        f.write("    gsDPPipeSync(),\n")
+        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
+        f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
+        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
         f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\n")
         for face in range(6):
