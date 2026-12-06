@@ -1,4 +1,5 @@
-#include <PR/ultratypes.h>\n#include <math.h>
+#include <PR/ultratypes.h>
+#include <math.h>
 
 #include "sm64.h"
 #include "geo_misc.h"
@@ -43,7 +44,8 @@ s8 gFlyingCarpetState;
 // Minecraft HumanoidModel.setupAnim port for the six-part Steve rig.
 static f32 sSteveWalk = 0.0f;
 static f32 sSteveSpeed = 0.0f;
-static f32 sSteveAge = 0.0f;\nstatic f32 sSteveSwing = 0.0f;
+static f32 sSteveAge = 0.0f;
+static f32 sSteveSwing = 0.0f;
 
 static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
@@ -55,22 +57,29 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
             s32 i = (*joint)++;
             f32 rx = 0.0f, ry = 0.0f, rz = 0.0f;
-            f32 px = 0.0f, py = 0.0f, pz = 0.0f;\n            f32 bY = sins(steve_rad_to_angle(sqrtf(sw) * 6.2831853f)) * 0.2f;\n            f32 f = 1.0f - sw; f *= f; f *= f; f = 1.0f - f;\n            f32 f1 = sins(steve_rad_to_angle(f * 3.14159265f));\n            f32 f2 = sins(steve_rad_to_angle(sw * 3.14159265f)) * -(headX - 0.7f) * 0.75f;
+            f32 px = 0.0f, py = 0.0f, pz = 0.0f;
+            f32 bY = sins(steve_rad_to_angle(sqrtf(sw) * 6.2831853f)) * 0.2f;
+            f32 f = 1.0f - sw; f *= f; f *= f; f = 1.0f - f;
+            f32 f1 = sins(steve_rad_to_angle(f * 3.14159265f));
+            f32 f2 = sins(steve_rad_to_angle(sw * 3.14159265f)) * -(headX - 0.7f) * 0.75f;
             f32 idleX = coss((s16) (age * 0x03AB)) * 0.05f + 0.05f;
             f32 idleSwing = sins((s16) (age * 0x02BB)) * 0.05f;
             if (i == 1) {
+                rx = headX; ry = headY;
                 py = 120.0f - 21.0f * sneak;
             } else if (i == 2) {
                 rx = 0.5f * sneak;
                 py = 120.0f - 16.0f * sneak;
             } else if (i == 3) {
-                rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
-                rz = idleX;
-                px = -25.0f; py = 110.0f - 16.0f * sneak;
+                rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls - f1 * 1.2f - f2 + 0.4f * sneak + idleSwing;
+                ry = bY * 2.0f;
+                rz = idleX + sins(steve_rad_to_angle(sw * 3.14159265f)) * -0.4f;
+                px = -coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = sins(steve_rad_to_angle(bY)) * 25.0f;
             } else if (i == 4) {
-                rx = coss((s16) (lp * 0x1B24)) * ls + 0.4f * sneak - idleSwing;
+                rx = coss((s16) (lp * 0x1B24)) * ls + bY + 0.4f * sneak - idleSwing;
+                ry = bY;
                 rz = -idleX;
-                px = 25.0f; py = 110.0f - 16.0f * sneak;
+                px = coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = -sins(steve_rad_to_angle(bY)) * 25.0f;
             } else if (i == 5) {
                 rx = coss((s16) (lp * 0x1B24)) * 1.4f * ls;
                 px = -9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
@@ -93,8 +102,8 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
         f32 speed = gMarioState->forwardVel;
         if (speed < 0.0f) speed = -speed;
-        if (speed > 20.0f) speed = 20.0f;
-        speed /= 20.0f;
+        if (speed > 32.0f) speed = 32.0f;
+        speed /= 32.0f;
         sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
         sSteveWalk += sSteveSpeed * 0.667f;
         sSteveAge += 0.667f;
