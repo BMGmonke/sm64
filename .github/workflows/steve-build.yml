@@ -13,7 +13,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential binutils-mips-linux-gnu pkg-config python3 python3-pil libaudiofile-dev
+          sudo apt-get install -y build-essential binutils-mips-linux-gnu gcc-mips-linux-gnu pkg-config python3 python3-pil libaudiofile-dev
       - name: Generate N64 Steve skin and model geometry
         run: python3 tools/generate_steve_model.py
       - name: Compile US ROM
