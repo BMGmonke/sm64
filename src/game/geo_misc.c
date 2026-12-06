@@ -2,6 +2,8 @@
 
 #include "sm64.h"
 #include "geo_misc.h"
+#include "engine/graph_node.h"
+#include "types.h"
 
 #include "area.h"
 #include "engine/math_util.h"
@@ -35,6 +37,43 @@ static s16 sPrevAreaTimer = 0;
 static s16 sFlyingCarpetRippleTimer = 0;
 
 s8 gFlyingCarpetState;
+
+// Apply the Minecraft HumanoidModel limb pose to Steve's translation/rotation nodes.
+// The traversal order matches the 20-joint Steve geo layout.
+static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 walk, f32 speed, f32 idle) {
+    for (; node != NULL; node = node->next) {
+        if (node->type == GRAPH_NODE_TYPE_TRANSLATION_ROTATION) {
+            struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
+            s32 i = (*joint)++;
+            s16 swing = (s16) (walk * 0x10000 / (2.0f * 3.14159265f));
+            s16 idleX = (s16) (sins((s16) (idle * 0x1000)) * 0x0200);
+            if (i == 2) part->rotation[0] = (s16) (0x0800 * (gMarioState->action == ACT_START_CROUCHING));
+            if (i == 3) {
+                part->rotation[0] = 0;
+                part->rotation[1] = 0;
+            } else if (i == 5 || i == 9) {
+                part->rotation[0] = (s16) (coss(swing + (i == 5 ? 0x8000 : 0)) * speed * 0x1800) + idleX;
+            } else if (i == 13 || i == 17) {
+                part->rotation[0] = (s16) (coss(swing + (i == 13 ? 0 : 0x8000)) * speed * 0x1C00);
+            }
+        }
+        if (node->children != NULL) steve_pose_nodes(node->children, joint, walk, speed, idle);
+    }
+}
+
+Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
+    if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
+        f32 speed = gMarioState->forwardVel;
+        if (speed < 0.0f) speed = -speed;
+        if (speed > 32.0f) speed = 32.0f;
+        speed /= 32.0f;
+        s32 joint = 0;
+        f32 walk = (f32) gGlobalTimer * 0.35f;
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, walk, speed, (f32) gGlobalTimer);
+    }
+    return NULL;
+}
+
 
 /**
  * Create a vertex with the given parameters and insert it into `vtx` at
