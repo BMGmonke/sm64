@@ -46,6 +46,8 @@ static f32 sSteveWalk = 0.0f;
 static f32 sSteveSpeed = 0.0f;
 static f32 sSteveAge = 0.0f;
 static f32 sSteveSwing = 0.0f;
+static Vec3f sSteveLastPos = { 0.0f, 0.0f, 0.0f };
+static s32 sSteveHasLastPos = FALSE;
 
 static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
@@ -103,18 +105,29 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
-        /* SM64's forwardVel is the authoritative locomotion speed used by
-         * its own player animation system. Keep horizontal velocity as a
-         * fallback for cutscenes and actions that update vel directly. */
+        /* Measure the player's real displacement as well as SM64 velocity.
+         * This keeps the rig animated during action transitions and scripted
+         * movement where forwardVel/vel can be stale or temporarily zero. */
         f32 speed = fabsf(gMarioState->forwardVel);
+        f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
+        f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
+        if (sSteveHasLastPos) {
+            f32 movedSpeed = sqrtf(dx * dx + dz * dz);
+            if (movedSpeed > speed) speed = movedSpeed;
+        } else {
+            sSteveHasLastPos = TRUE;
+        }
+        sSteveLastPos[0] = gMarioState->pos[0];
+        sSteveLastPos[1] = gMarioState->pos[1];
+        sSteveLastPos[2] = gMarioState->pos[2];
         f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
                                    + gMarioState->vel[2] * gMarioState->vel[2]);
         if (horizontalSpeed > speed) speed = horizontalSpeed;
         if ((gMarioState->action & ACT_FLAG_MOVING) && speed < 8.0f) speed = 8.0f;
         if (speed > 32.0f) speed = 32.0f;
         speed /= 32.0f;
-        sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
-        sSteveWalk += sSteveSpeed * 0.667f;
+        sSteveSpeed += (speed - sSteveSpeed) * 0.5f;
+        sSteveWalk += sSteveSpeed * 0.9f;
         sSteveAge += 0.667f;
         s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
         f32 cameraDistance;
