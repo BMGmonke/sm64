@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the classic Minecraft Java 64x32 Steve model and UVs for SM64."""
+"""Generate Steve's exact classic 64x32 Minecraft model atlas and N64 cuboids."""
 from pathlib import Path
 from PIL import Image
 
@@ -20,36 +20,18 @@ with (ROOT / "actors/steve/skin_texture.inc.c").open("w") as f:
         f.write("    " + ", ".join(f"0x{v:04X}" for v in tex[i:i+16]) + ",\\n")
     f.write("};\\n")
 
-# Exact ModelPart.Cube definitions and pivots from the HTML Minecraft rig.
-# Each tuple is width, height, depth, atlas U, atlas V, inflate, Y origin, X offset.
+# Base-layer Minecraft ModelPart.Cube definitions from the HTML reference.
+# Classic 64x32 skins mirror the right arm/leg UVs for the left limbs.
 PARTS = {
-    "head": [
-        (8, 8, 8, 0, 0, 0, 0, 0),
-        (8, 8, 8, 32, 0, .5, 0, 0),
-    ],
-    "body": [
-        (8, 12, 4, 16, 16, 0, -12, 0),
-        (8, 12, 4, 16, 32, .25, -12, 0),
-    ],
-    "right_arm": [
-        (4, 12, 4, 40, 16, 0, -10, -1),
-        (4, 12, 4, 40, 32, .25, -10, -1),
-    ],
-    "left_arm": [
-        (4, 12, 4, 32, 48, 0, -10, 1),
-        (4, 12, 4, 48, 48, .25, -10, 1),
-    ],
-    "right_leg": [
-        (4, 12, 4, 0, 16, 0, -12, 0),
-        (4, 12, 4, 0, 32, .25, -12, 0),
-    ],
-    "left_leg": [
-        (4, 12, 4, 16, 48, 0, -12, 0),
-        (4, 12, 4, 0, 48, .25, -12, 0),
-    ],
+    "head": (8, 8, 8, 0, 0, 0, 0, 0, False),
+    "body": (8, 12, 4, 16, 16, 0, -12, 0, False),
+    "right_arm": (4, 12, 4, 40, 16, 0, -10, -1, False),
+    "left_arm": (4, 12, 4, 40, 16, 0, -10, 1, True),
+    "right_leg": (4, 12, 4, 0, 16, 0, -12, 0, False),
+    "left_leg": (4, 12, 4, 0, 16, 0, -12, 0, True),
 }
 
-def cube_vertices(w, h, d, u, v, inflate, y0, xo):
+def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
     X, Z = w / 2 + inflate, d / 2 + inflate
     A, B = y0 - inflate, y0 + h + inflate
     faces = [
@@ -62,30 +44,30 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo):
     ]
     verts = []
     for corners, rx, ry, rw, rh in faces:
-        uv = [(rx, ry+rh), (rx+rw, ry+rh), (rx+rw, ry), (rx, ry)]
-        for i in (0, 1, 2, 0, 2, 3):
+        if mirror_uv:
+            uv = [(rx+rw, ry+rh), (rx, ry+rh), (rx, ry), (rx+rw, ry)]
+        else:
+            uv = [(rx, ry+rh), (rx+rw, ry+rh), (rx+rw, ry), (rx, ry)]
+        for i in range(4):
             x, y, z = corners[i]
             s, t = uv[i]
-            # Minecraft model coordinates -> SM64: 8 units per skin pixel,
-            # Y is inverted and front (-Z) becomes SM64 front (+Z).
             verts.append((round((x+xo)*8), round(-y*8), round(-z*8), round(s*32), round(t*32)))
     return verts
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
     f.write("/* Generated exact Minecraft Steve ModelPart cubes and classic skin UVs. */\\n")
-    for name, cubes in PARTS.items():
-        for ci, cube in enumerate(cubes):
-            verts = cube_vertices(*cube)
-            f.write(f"static const Vtx steve_{name}_vtx_{ci}[24] = {{\\n")
-            for x, y, z, s, t in verts:
-                f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\\n")
-            f.write("};\\n")
+    for name, cube in PARTS.items():
+        verts = cube_vertices(*cube)
+        f.write(f"static const Vtx steve_{name}_vtx[24] = {{\\n")
+        for x, y, z, s, t in verts:
+            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\\n")
+        f.write("};\\n")
         f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\\n")
-        for ci in range(len(cubes)):
-            f.write(f"    gsSPVertex(steve_{name}_vtx_{ci}, 24, 0),\\n")
-            for i in range(0, 36, 6):
-                f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i+3}, {i+4}, {i+5}, 0),\\n")
+        f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\\n")
+        for face in range(6):
+            i = face * 4
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
         f.write("    gsSPEndDisplayList(),\\n};\\n")
-print(f"Generated exact Steve model geometry: {out}")
+print(f"Generated classic Steve geometry: {out}")
