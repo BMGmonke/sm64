@@ -15,7 +15,7 @@ def rgba16(px):
 tex = [rgba16(skin.getpixel((x, y))) for y in range(32) for x in range(64)]
 with (ROOT / "actors/steve/skin_texture.inc.c").open("w") as f:
     f.write("/* Generated from assets/steve/steve_skin.png; N64 RGBA16. */\n")
-    f.write("static const u16 steve_skin_texture[64 * 32] = {\n")
+    f.write("ALIGNED8 static const u16 steve_skin_texture[64 * 32] = {\n")
     for i in range(0, len(tex), 16):
         f.write("    " + ", ".join(f"0x{v:04X}" for v in tex[i:i+16]) + ",\n")
     f.write("};\n")
