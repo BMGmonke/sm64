@@ -6,6 +6,7 @@
 #include "types.h"
 
 #include "area.h"
+#include "game_init.h"
 #include "engine/math_util.h"
 #include "level_update.h"
 #include "levels/castle_inside/header.h"
