@@ -51,10 +51,9 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
         for i in range(4):
             x, y, z = corners[i]
             s, t = uv[i]
-            # Sample texel centers so filtering can never blend neighboring skin regions.
-            s_fixed = round(s * 32 + (16 if s == rx else -16))
-            t_fixed = round(t * 32 + (16 if t == ry else -16))
-            verts.append((round((x+xo)*5), round(y*5), round(z*5), s_fixed, t_fixed, *normal))
+            # Keep the atlas rectangle edges exact, matching the reference model UVs.
+            # The RDP point sampler selects individual texels; inset UVs distort the atlas.
+            verts.append((round((x+xo)*5), round(y*5), round(z*5), round(s * 32), round(t * 32), *normal))
     return verts
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
@@ -69,17 +68,21 @@ with out.open("w") as f:
         f.write("};\n")
         f.write(f"const Gfx steve_{name}_dl[] = {{\n")
         f.write("    gsDPPipeSync(),\n")
+        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
         f.write("    gsSPSetLights1(steve_lights),\n")
         f.write("    gsSPSetGeometryMode(G_LIGHTING),\n")
         f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
-        f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
+        f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
+        f.write("    gsDPPipeSync(),\n")
         f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsSPClearGeometryMode(G_CULL_BACK | G_CULL_FRONT),\n")
         f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
             f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+            # Emit reverse winding too: every cuboid side survives either cull convention.
+            f.write(f"    gsSP2Triangles({i+2}, {i+1}, {i}, 0, {i+3}, {i+2}, {i}, 0),\n")
         f.write("    gsSPSetGeometryMode(G_CULL_BACK),\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated classic Steve geometry: {out}")
