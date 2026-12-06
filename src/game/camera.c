@@ -5,6 +5,7 @@
 #include "prevent_bss_reordering.h"
 #include "sm64.h"
 #include "camera.h"
+#include "geo_misc.h"
 #include "seq_ids.h"
 #include "dialog_ids.h"
 #include "audio/external.h"
@@ -3197,6 +3198,23 @@ void update_camera(struct Camera *c) {
     }
 
     update_lakitu(c);
+
+    /* First-person camera: place the eye at Steve's head and look along his
+     * facing direction. Keep the normal camera path untouched in third person. */
+    if (gSteveFirstPerson && gMarioState != NULL && c->cutscene == 0) {
+        f32 forwardX = sins(gMarioState->faceAngle[1]);
+        f32 forwardZ = coss(gMarioState->faceAngle[1]);
+        gLakituState.pos[0] = gMarioState->pos[0];
+        gLakituState.pos[1] = gMarioState->pos[1] + 140.0f;
+        gLakituState.pos[2] = gMarioState->pos[2];
+        gLakituState.focus[0] = gLakituState.pos[0] + forwardX * 100.0f;
+        gLakituState.focus[1] = gLakituState.pos[1];
+        gLakituState.focus[2] = gLakituState.pos[2] + forwardZ * 100.0f;
+        vec3f_copy(c->pos, gLakituState.pos);
+        vec3f_copy(c->focus, gLakituState.focus);
+        gLakituState.yaw = gMarioState->faceAngle[1];
+        gLakituState.nextYaw = gMarioState->faceAngle[1];
+    }
 
     gLakituState.lastFrameAction = sMarioCamState->action;
 }
