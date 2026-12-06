@@ -137,6 +137,5 @@ with out.open("w") as f:
             f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
         # Omit the overlay shell for the plain white block test.
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
-        f.write("    gsSPSetGeometryMode(G_CULL_BACK),\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated exact Steve atlas and six-face model: {out}")
