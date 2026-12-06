@@ -35,15 +35,15 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
     X, Z = w / 2 + inflate, d / 2 + inflate
     A, B = y0 - inflate, y0 + h + inflate
     faces = [
-        ([(-X,A,Z),(X,A,Z),(X,B,Z),(-X,B,Z)], u+d, v+d, w, h),
-        ([(X,A,-Z),(-X,A,-Z),(-X,B,-Z),(X,B,-Z)], u+2*d+w, v+d, w, h),
-        ([(-X,A,-Z),(-X,A,Z),(-X,B,Z),(-X,B,-Z)], u, v+d, d, h),
-        ([(X,A,Z),(X,A,-Z),(X,B,-Z),(X,B,Z)], u+d+w, v+d, d, h),
-        ([(-X,B,Z),(X,B,Z),(X,B,-Z),(-X,B,-Z)], u+d, v, w, d),
-        ([(-X,A,-Z),(X,A,-Z),(X,A,Z),(-X,A,Z)], u+d+w, v, w, d),
+        ([(-X,A,Z),(X,A,Z),(X,B,Z),(-X,B,Z)], u+d, v+d, w, h, (0,0,127)),
+        ([(X,A,-Z),(-X,A,-Z),(-X,B,-Z),(X,B,-Z)], u+2*d+w, v+d, w, h, (0,0,-127)),
+        ([(-X,A,-Z),(-X,A,Z),(-X,B,Z),(-X,B,-Z)], u, v+d, d, h, (-127,0,0)),
+        ([(X,A,Z),(X,A,-Z),(X,B,-Z),(X,B,Z)], u+d+w, v+d, d, h, (127,0,0)),
+        ([(-X,B,Z),(X,B,Z),(X,B,-Z),(-X,B,-Z)], u+d, v, w, d, (0,127,0)),
+        ([(-X,A,-Z),(X,A,-Z),(X,A,Z),(-X,A,Z)], u+d+w, v, w, d, (0,-127,0)),
     ]
     verts = []
-    for corners, rx, ry, rw, rh in faces:
+    for corners, rx, ry, rw, rh, normal in faces:
         if mirror_uv:
             uv = [(rx+rw, ry+rh), (rx, ry+rh), (rx, ry), (rx+rw, ry)]
         else:
@@ -51,21 +51,24 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
         for i in range(4):
             x, y, z = corners[i]
             s, t = uv[i]
-            verts.append((round((x+xo)*5), round(y*5), round(z*5), round(s*32), round(t*32)))
+            verts.append((round((x+xo)*5), round(y*5), round(z*5), round(s*32), round(t*32), *normal))
     return verts
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
     f.write("/* Generated exact Minecraft Steve ModelPart cubes and classic skin UVs. */\n")
+    f.write("static const Lights1 steve_lights = gdSPDefLights1(0x7f, 0x7f, 0x7f, 0xff, 0xff, 0xff, 0x28, 0x28, 0x28);\n")
     for name, cube in PARTS.items():
         verts = cube_vertices(*cube)
         f.write(f"static const Vtx steve_{name}_vtx[24] = {{\n")
-        for x, y, z, s, t in verts:
-            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\n")
+        for x, y, z, s, t, nx, ny, nz in verts:
+            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{{nx},{ny},{nz},255}}}}}},\n")
         f.write("};\n")
         f.write(f"const Gfx steve_{name}_dl[] = {{\n")
         f.write("    gsDPPipeSync(),\n")
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
+        f.write("    gsSPSetLights1(steve_lights),\n")
+        f.write("    gsSPSetGeometryMode(G_LIGHTING),\n")
         f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
         f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
