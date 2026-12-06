@@ -5,7 +5,7 @@ const GeoLayout steve_geo[] = {
         GEO_TRANSLATE_ROTATE(LAYER_OPAQUE, 0, 0, 0, 0, 0, 0),
         GEO_OPEN_NODE(),
             GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, 0, 192, 0, 0, 0, 0, steve_head_dl),
-            GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, 0, 96, 0, 0, 0, 0, steve_body_dl),
+            GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, 0, 192, 0, 0, 0, 0, steve_body_dl),
             GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, -40, 176, 0, 0, 0, 0, steve_right_arm_dl),
             GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, 40, 176, 0, 0, 0, 0, steve_left_arm_dl),
             GEO_TRANSLATE_ROTATE_WITH_DL(LAYER_OPAQUE, -15, 96, 0, 0, 0, 0, steve_right_leg_dl),
