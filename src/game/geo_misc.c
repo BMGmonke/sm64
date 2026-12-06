@@ -48,6 +48,7 @@ static f32 sSteveAge = 0.0f;
 static f32 sSteveSwing = 0.0f;
 static Vec3f sSteveLastPos = { 0.0f, 0.0f, 0.0f };
 static s32 sSteveHasLastPos = FALSE;
+static s16 sSteveLastUpdate = -1;
 
 static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
@@ -78,7 +79,7 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls - f1 * 1.2f - f2 + 0.4f * sneak + idleSwing;
                 ry = bY * 2.0f;
                 rz = idleX + sins(steve_rad_to_angle(sw * 3.14159265f)) * -0.4f;
-                px = -coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = sins(steve_rad_to_angle(bY)) * 25.0f;
+                px = -coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = -sins(steve_rad_to_angle(bY)) * 25.0f;
             } else if (i == 4) {
                 rx = coss((s16) (lp * 0x1B24)) * ls + bY + 0.4f * sneak - idleSwing;
                 ry = bY;
@@ -105,31 +106,34 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
-        /* Measure the player's real displacement as well as SM64 velocity.
-         * This keeps the rig animated during action transitions and scripted
-         * movement where forwardVel/vel can be stale or temporarily zero. */
-        f32 speed = gMarioState->forwardVel;
-        if (speed < 0.0f) speed = -speed;
-        f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
-        f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
-        if (sSteveHasLastPos) {
-            f32 movedSpeed = sqrtf(dx * dx + dz * dz);
-            if (movedSpeed > speed) speed = movedSpeed;
-        } else {
-            sSteveHasLastPos = TRUE;
+        /* Mirror the HTML tick(): displacement -> limb amount, .4 smoothing,
+         * then advance the limb phase once per simulation update (not per render). */
+        if (sSteveLastUpdate != gAreaUpdateCounter) {
+            f32 speed = gMarioState->forwardVel;
+            if (speed < 0.0f) speed = -speed;
+            f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
+            f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
+            if (sSteveHasLastPos) {
+                f32 movedSpeed = sqrtf(dx * dx + dz * dz);
+                if (movedSpeed > speed) speed = movedSpeed;
+            } else {
+                sSteveHasLastPos = TRUE;
+            }
+            sSteveLastPos[0] = gMarioState->pos[0];
+            sSteveLastPos[1] = gMarioState->pos[1];
+            sSteveLastPos[2] = gMarioState->pos[2];
+            {
+                f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
+                                          + gMarioState->vel[2] * gMarioState->vel[2]);
+                if (horizontalSpeed > speed) speed = horizontalSpeed;
+            }
+            if (speed > 32.0f) speed = 32.0f;
+            speed /= 32.0f;
+            sSteveSpeed += (speed - sSteveSpeed) * 0.4f;
+            sSteveWalk += sSteveSpeed;
+            sSteveAge += 0.6666667f;
+            sSteveLastUpdate = gAreaUpdateCounter;
         }
-        sSteveLastPos[0] = gMarioState->pos[0];
-        sSteveLastPos[1] = gMarioState->pos[1];
-        sSteveLastPos[2] = gMarioState->pos[2];
-        f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
-                                   + gMarioState->vel[2] * gMarioState->vel[2]);
-        if (horizontalSpeed > speed) speed = horizontalSpeed;
-        if ((gMarioState->action & ACT_FLAG_MOVING) && speed < 8.0f) speed = 8.0f;
-        if (speed > 32.0f) speed = 32.0f;
-        speed /= 32.0f;
-        sSteveSpeed += (speed - sSteveSpeed) * 0.5f;
-        sSteveWalk += sSteveSpeed * 0.9f;
-        sSteveAge += 0.667f;
         s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
         f32 cameraDistance;
         s16 cameraPitch, cameraYaw;
@@ -144,9 +148,13 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         s32 swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
                      || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
                      || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
-        if (swinging || sSteveSwing > 0.0f) {
-            sSteveSwing += 1.0f / 9.0f;
-            if (sSteveSwing >= 1.0f) sSteveSwing = swinging ? sSteveSwing - 1.0f : 0.0f;
+        if (sSteveLastUpdate == gAreaUpdateCounter) {
+            if (swinging) {
+                sSteveSwing += 1.0f / 6.0f;
+                if (sSteveSwing >= 1.0f) sSteveSwing = 0.0f;
+            } else {
+                sSteveSwing = 0.0f;
+            }
         }
         s32 joint = 0;
         steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
