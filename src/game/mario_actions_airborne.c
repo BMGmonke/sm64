@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "area.h"
 #include "audio/external.h"
 #include "camera.h"
@@ -214,39 +215,56 @@ void update_air_with_turn(struct MarioState *m) {
 }
 
 void update_air_without_turn(struct MarioState *m) {
-    f32 sidewaysSpeed = 0.0f;
-    f32 dragThreshold;
-    s16 intendedDYaw;
-    f32 intendedMag;
+    f32 inputMag;
+    f32 inputX;
+    f32 inputZ;
 
     if (!check_horizontal_wind(m)) {
-        dragThreshold = m->action == ACT_LONG_JUMP ? 48.0f : 32.0f;
-        m->forwardVel = approach_f32(m->forwardVel, 0.0f, 0.35f, 0.35f);
+        if (m->action == ACT_JUMP || m->action == ACT_DOUBLE_JUMP
+            || m->action == ACT_TRIPLE_JUMP || m->action == ACT_FREEFALL
+            || m->action == ACT_HOLD_JUMP || m->action == ACT_HOLD_FREEFALL) {
+            inputMag = m->intendedMag / 32.0f;
+            if (inputMag > 1.0f) {
+                inputMag = 1.0f;
+            }
 
-        if (m->input & INPUT_NONZERO_ANALOG) {
-            intendedDYaw = m->intendedYaw - m->faceAngle[1];
-            intendedMag = m->intendedMag / 32.0f;
-
-            m->forwardVel += intendedMag * coss(intendedDYaw) * 1.5f;
-            sidewaysSpeed = intendedMag * sins(intendedDYaw) * 10.0f;
+            /* Minecraft tick(): low air acceleration, then 0.91 drag. */
+            inputX = sins(m->intendedYaw) * inputMag;
+            inputZ = coss(m->intendedYaw) * inputMag;
+            m->slideVelX = (m->slideVelX + inputX * STEVE_MC_AIR_ACCEL)
+                           * STEVE_MC_AIR_FRICTION;
+            m->slideVelZ = (m->slideVelZ + inputZ * STEVE_MC_AIR_ACCEL)
+                           * STEVE_MC_AIR_FRICTION;
+            m->forwardVel = sqrtf(m->slideVelX * m->slideVelX
+                                  + m->slideVelZ * m->slideVelZ);
+            m->vel[0] = m->slideVelX;
+            m->vel[2] = m->slideVelZ;
+            return;
         }
 
-        //! Uncapped air speed. Net positive when moving forward.
-        if (m->forwardVel > dragThreshold) {
-            m->forwardVel -= 1.0f;
+        /* Keep native SM64 control for knockback, dives, scripted launches,
+           and other forced airborne actions until their Steve adapters land. */
+        {
+            f32 sidewaysSpeed = 0.0f;
+            f32 dragThreshold = m->action == ACT_LONG_JUMP ? 48.0f : 32.0f;
+            s16 intendedDYaw = m->intendedYaw - m->faceAngle[1];
+            f32 intendedMag = m->intendedMag / 32.0f;
+
+            m->forwardVel = approach_f32(m->forwardVel, 0.0f, 0.35f, 0.35f);
+            if (m->input & INPUT_NONZERO_ANALOG) {
+                m->forwardVel += intendedMag * coss(intendedDYaw) * 1.5f;
+                sidewaysSpeed = intendedMag * sins(intendedDYaw) * 10.0f;
+            }
+            if (m->forwardVel > dragThreshold) m->forwardVel -= 1.0f;
+            if (m->forwardVel < -16.0f) m->forwardVel += 2.0f;
+
+            m->slideVelX = m->forwardVel * sins(m->faceAngle[1]);
+            m->slideVelZ = m->forwardVel * coss(m->faceAngle[1]);
+            m->slideVelX += sidewaysSpeed * sins(m->faceAngle[1] + 0x4000);
+            m->slideVelZ += sidewaysSpeed * coss(m->faceAngle[1] + 0x4000);
+            m->vel[0] = m->slideVelX;
+            m->vel[2] = m->slideVelZ;
         }
-        if (m->forwardVel < -16.0f) {
-            m->forwardVel += 2.0f;
-        }
-
-        m->slideVelX = m->forwardVel * sins(m->faceAngle[1]);
-        m->slideVelZ = m->forwardVel * coss(m->faceAngle[1]);
-
-        m->slideVelX += sidewaysSpeed * sins(m->faceAngle[1] + 0x4000);
-        m->slideVelZ += sidewaysSpeed * coss(m->faceAngle[1] + 0x4000);
-
-        m->vel[0] = m->slideVelX;
-        m->vel[2] = m->slideVelZ;
     }
 }
 
