@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "mario.h"
 #include "audio/external.h"
 #include "engine/math_util.h"
@@ -432,36 +433,42 @@ s32 update_decelerating_speed(struct MarioState *m) {
 }
 
 void update_walking_speed(struct MarioState *m) {
-    f32 maxTargetSpeed;
-    f32 targetSpeed;
+    f32 inputMag = m->intendedMag / 32.0f;
+    f32 inputX;
+    f32 inputZ;
+    f32 speed;
 
-    if (m->floor != NULL && m->floor->type == SURFACE_SLOW) {
-        maxTargetSpeed = 24.0f;
-    } else {
-        maxTargetSpeed = 32.0f;
+    if (inputMag > 1.0f) {
+        inputMag = 1.0f;
     }
 
-    targetSpeed = m->intendedMag < maxTargetSpeed ? m->intendedMag : maxTargetSpeed;
-
-    if (m->quicksandDepth > 10.0f) {
-        targetSpeed *= 6.25 / m->quicksandDepth;
+    /* Restore the horizontal vector when entering walking from another action. */
+    if (m->slideVelX == 0.0f && m->slideVelZ == 0.0f && m->forwardVel != 0.0f) {
+        m->slideVelX = m->forwardVel * sins(m->faceAngle[1]);
+        m->slideVelZ = m->forwardVel * coss(m->faceAngle[1]);
     }
 
-    if (m->forwardVel <= 0.0f) {
-        m->forwardVel += 1.1f;
-    } else if (m->forwardVel <= targetSpeed) {
-        m->forwardVel += 1.1f - m->forwardVel / 43.0f;
-    } else if (m->floor->normal.y >= 0.95f) {
-        m->forwardVel -= 1.0f;
+    inputX = sins(m->intendedYaw) * inputMag;
+    inputZ = coss(m->intendedYaw) * inputMag;
+
+    /* Minecraft 20-TPS acceleration and ground friction, converted to 30 FPS. */
+    m->slideVelX = (m->slideVelX + inputX * STEVE_MC_GROUND_ACCEL)
+                   * STEVE_MC_GROUND_FRICTION;
+    m->slideVelZ = (m->slideVelZ + inputZ * STEVE_MC_GROUND_ACCEL)
+                   * STEVE_MC_GROUND_FRICTION;
+
+    speed = sqrtf(m->slideVelX * m->slideVelX + m->slideVelZ * m->slideVelZ);
+    m->forwardVel = speed;
+    if (speed > 0.001f) {
+        m->faceAngle[1] = atan2s(m->slideVelX, m->slideVelZ);
     }
 
-    if (m->forwardVel > 48.0f) {
-        m->forwardVel = 48.0f;
-    }
+    m->vel[0] = m->slideVelX;
+    m->vel[1] = 0.0f;
+    m->vel[2] = m->slideVelZ;
 
-    m->faceAngle[1] =
-        m->intendedYaw - approach_s32((s16)(m->intendedYaw - m->faceAngle[1]), 0, 0x800, 0x800);
-    apply_slope_accel(m);
+    mario_update_moving_sand(m);
+    mario_update_windy_ground(m);
 }
 
 s32 should_begin_sliding(struct MarioState *m) {
