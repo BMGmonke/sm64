@@ -71,7 +71,7 @@ with geom.open("w") as f:
         for x,y,z,s,t in verts:
             f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\n")
         f.write("};\n")
-        f.write(f"static const Gfx steve_{name}_dl[] = {{\n")
+        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
         f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\n")
         for i in range(0,24,4):
