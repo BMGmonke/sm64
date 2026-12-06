@@ -19,20 +19,11 @@ extern const Gfx burn_smoke_seg4_dl_04022070[];
 // Steve player model
 extern const GeoLayout steve_geo[];
 extern const Gfx steve_head_dl[];
-extern const Gfx steve_torso_dl[];
-extern const Gfx steve_hips_dl[];
-extern const Gfx steve_left_arm_dl[];
+extern const Gfx steve_body_dl[];
 extern const Gfx steve_right_arm_dl[];
-extern const Gfx steve_left_forearm_dl[];
-extern const Gfx steve_right_forearm_dl[];
-extern const Gfx steve_left_hand_dl[];
-extern const Gfx steve_right_hand_dl[];
-extern const Gfx steve_left_thigh_dl[];
-extern const Gfx steve_right_thigh_dl[];
-extern const Gfx steve_left_leg_dl[];
+extern const Gfx steve_left_arm_dl[];
 extern const Gfx steve_right_leg_dl[];
-extern const Gfx steve_left_foot_dl[];
-extern const Gfx steve_right_foot_dl[];
+extern const Gfx steve_left_leg_dl[];
 
 // mario
 extern const GeoLayout mario_geo_face_and_wings[];
