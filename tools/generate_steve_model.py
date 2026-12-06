@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Steve's classic 64x32 skin as the exact 64x64 legacy atlas used by the HTML model."""
+"""Generate solid white six-face rectangular prisms for Steve."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,17 +41,17 @@ def write_vertices(f, name, suffix, vertices):
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
-    f.write("/* Generated untextured Steve block geometry: six faces per prism. */\\n")
+    f.write("/* Generated untextured Steve block geometry: six faces per prism. */\n")
     for name, part in PARTS.items():
         vertices = cube_vertices(part)
         write_vertices(f, name, "base", vertices)
-        f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
-        f.write("    gsDPPipeSync(),\\n")
-        f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\\n")
-        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\\n")
-        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\\n")
+        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
+        f.write("    gsDPPipeSync(),\n")
+        f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\n")
+        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\n")
+        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
-        f.write("    gsSPEndDisplayList(),\\n};\\n")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+        f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated six-face white Steve geometry: {out}")
