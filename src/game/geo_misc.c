@@ -144,10 +144,11 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
                     if (horizontalSpeed > speed) speed = horizontalSpeed;
                 }
             }
-            /* Keep Steve in the idle animation during every action. */
-            sSteveSpeed = 0.0f;
-            sSteveWalk = 0.0f;
-            sSteveSwing = 0.0f;
+            /* Drive the walk cycle from actual horizontal player movement. */
+            sSteveSpeed = speed / 8.0f;
+            if (sSteveSpeed > 1.0f) sSteveSpeed = 1.0f;
+            sSteveWalk += sSteveSpeed * 0.22f;
+            sSteveSwing = sSteveSpeed;
             sSteveAge += 1.2f;
             sSteveLastUpdate = gAreaUpdateCounter;
         }
@@ -167,8 +168,8 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         }
 
         s32 joint = 0;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, 0.0f,
-                         0.0f, sSteveAge, 0, headX, headY, 0.0f);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk,
+                         sSteveSpeed, sSteveAge, 0, headX, headY, sSteveSwing);
     }
     return NULL;
 }
