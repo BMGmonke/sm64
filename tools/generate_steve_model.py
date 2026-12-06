@@ -51,7 +51,7 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
         for i in range(4):
             x, y, z = corners[i]
             s, t = uv[i]
-            verts.append((round((x+xo)*8), round(y*8), round(z*8), round(s*32), round(t*32)))
+            verts.append((round((x+xo)*5), round(y*5), round(z*5), round(s*32), round(t*32)))
     return verts
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
