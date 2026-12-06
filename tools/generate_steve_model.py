@@ -101,8 +101,9 @@ def cube_vertices(cube, bank):
         for i in range(4):
             x, y, z = corners[i]
             s, t = uv[i]
-            verts.append((round((x+xo)*5), round(y*5), round(z*5),
-                          round(s*32), round(t*32), *normal))
+            # Disable directional lighting for exact skin colors; Vtx.cn becomes RGBA.
+        verts.append((round((x+xo)*5), round(y*5), round(z*5),
+                          round(s*32), round(t*32), 255, 255, 255))
     return verts
 
 def write_vertices(f, name, suffix, vertices):
@@ -114,7 +115,6 @@ def write_vertices(f, name, suffix, vertices):
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
     f.write("/* Exact six-face Steve cubes and UVs ported from GAME_ENGINES-wiiblox (1).html. */\n")
-    f.write("static const Lights1 steve_lights = gdSPDefLights1(0x7f, 0x7f, 0x7f, 0xff, 0xff, 0xff, 0x28, 0x28, 0x28);\n")
     for name, part in PARTS.items():
         base = cube_vertices(part["base"], part["base_bank"])
         overlay = cube_vertices(part["overlay"], part["overlay_bank"])
@@ -125,9 +125,7 @@ with out.open("w") as f:
         f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsDPSetTextureLOD(G_TL_TILE),\n")
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
-        f.write("    gsSPSetLights1(steve_lights),\n")
-        f.write("    gsSPSetGeometryMode(G_LIGHTING),\n")
-        f.write("    gsSPClearGeometryMode(G_CULL_BACK | G_CULL_FRONT),\n")
+        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\\n")
         f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
         base_tex = "steve_skin_lower_texture" if part["base_bank"] else "steve_skin_texture"
         overlay_tex = "steve_skin_lower_texture" if part["overlay_bank"] else "steve_skin_texture"
