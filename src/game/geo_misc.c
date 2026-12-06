@@ -1,4 +1,4 @@
-#include <PR/ultratypes.h>
+#include <PR/ultratypes.h>\n#include <math.h>
 
 #include "sm64.h"
 #include "geo_misc.h"
