@@ -1,109 +1,36 @@
 #!/usr/bin/env python3
 """Generate Steve's classic 64x32 skin as the exact 64x64 legacy atlas used by the HTML model."""
 from pathlib import Path
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-skin = Image.open(ROOT / "assets/steve/steve_skin.png").convert("RGBA")
-if skin.size != (64, 32):
-    raise SystemExit(f"Expected 64x32 classic skin, got {skin.size}")
 
-# Match the HTML's 64x64 canvas and legacy left-limb mirroring exactly.
-# White geometry-test atlas: bypass skin and UV sampling entirely.
-atlas = Image.new("RGBA", (64, 64), (255, 255, 255, 255))
-
-def mirror_region(sx, sy, w, h, dx, dy):
-    region = atlas.crop((sx, sy, sx + w, sy + h))
-    atlas.paste(region.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (dx, dy))
-
-def legacy_limb(u, v, tu, tv):
-    mirror_region(u + 4, v, 4, 4, tu + 4, tv)
-    mirror_region(u + 8, v, 4, 4, tu + 8, tv)
-    mirror_region(u + 4, v + 4, 4, 12, tu + 4, tv + 4)
-    mirror_region(u + 12, v + 4, 4, 12, tu + 12, tv + 4)
-    mirror_region(u, v + 4, 4, 12, tu + 8, tv + 4)
-    mirror_region(u + 8, v + 4, 4, 12, tu, tv + 4)
-
-legacy_limb(40, 16, 32, 48)  # left arm
-legacy_limb(0, 16, 16, 48)   # left leg
-
-def rgba16(px):
-    r, g, b, a = px
-    return ((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | (a >> 7)
-
-def write_texture(path, image, symbol):
-    pixels = [rgba16(image.getpixel((x, y))) for y in range(32) for x in range(64)]
-    with path.open("w") as f:
-        f.write("/* Generated from the HTML's 64x64 legacy skin atlas; N64 RGBA16. */\n")
-        f.write(f"ALIGNED8 static const u16 {symbol}[64 * 32] = {{\n")
-        for i in range(0, len(pixels), 16):
-            f.write("    " + ", ".join(f"0x{v:04X}" for v in pixels[i:i+16]) + ",\n")
-        f.write("};\n")
-
-# Each 64x32 bank fits N64 TMEM (4 KiB). The lower bank holds mirrored legacy limbs
-# and transparent overlay texels, so no 64x64 texture is ever loaded at once.
-top_atlas = atlas.crop((0, 0, 64, 32))
-lower_atlas = atlas.crop((0, 32, 64, 64))
-write_texture(ROOT / "actors/steve/skin_texture.inc.c", top_atlas, "steve_skin_texture")
-write_texture(ROOT / "actors/steve/skin_lower_texture.inc.c", lower_atlas, "steve_skin_lower_texture")
-
-# Dimensions, pivots, UV rectangles, and inflation are copied from the HTML start()/box() rig.
+# Plain, untextured white rectangular prisms. Each face owns four vertices,
+# avoiding shared-vertex normal/UV artifacts and making every face explicit.
 PARTS = {
-    "head": {
-        "base": (8, 8, 8, 0, 0, 0, 0, 0),
-        "overlay": (8, 8, 8, 32, 0, 0.5, 0, 0),
-        "base_bank": 0, "overlay_bank": 0,
-    },
-    "body": {
-        "base": (8, 12, 4, 16, 16, 0, -12, 0),
-        "overlay": (8, 12, 4, 16, 32, 0.25, -12, 0),
-        "base_bank": 0, "overlay_bank": 1,
-    },
-    "right_arm": {
-        "base": (4, 12, 4, 40, 16, 0, -10, -1),
-        "overlay": (4, 12, 4, 40, 32, 0.25, -10, -1),
-        "base_bank": 0, "overlay_bank": 1,
-    },
-    "left_arm": {
-        "base": (4, 12, 4, 32, 48, 0, -10, 1),
-        "overlay": (4, 12, 4, 48, 48, 0.25, -10, 1),
-        "base_bank": 1, "overlay_bank": 1,
-    },
-    "right_leg": {
-        "base": (4, 12, 4, 0, 16, 0, -12, 0),
-        "overlay": (4, 12, 4, 0, 32, 0.25, -12, 0),
-        "base_bank": 0, "overlay_bank": 1,
-    },
-    "left_leg": {
-        "base": (4, 12, 4, 16, 48, 0, -12, 0),
-        "overlay": (4, 12, 4, 0, 48, 0.25, -12, 0),
-        "base_bank": 1, "overlay_bank": 1,
-    },
+    "head": (8, 8, 8, 0, 0, 0),
+    "body": (8, 12, 4, 0, -12, 0),
+    "right_arm": (4, 12, 4, -1, -10, 0),
+    "left_arm": (4, 12, 4, 1, -10, 0),
+    "right_leg": (4, 12, 4, 0, -12, 0),
+    "left_leg": (4, 12, 4, 0, -12, 0),
 }
 
-def cube_vertices(cube, bank):
-    w, h, d, u, v, inflate, y0, xo = cube
-    X, Z = w / 2 + inflate, d / 2 + inflate
-    A, B = y0 - inflate, y0 + h + inflate
-    if bank:
-        v -= 32
+def cube_vertices(part):
+    w, h, d, xo, y0, _ = part
+    X, Z = w / 2, d / 2
+    A, B = y0, y0 + h
     faces = [
-        ([(-X,A,Z),(X,A,Z),(X,B,Z),(-X,B,Z)], u+d, v+d, w, h, (0,0,127)),
-        ([(X,A,-Z),(-X,A,-Z),(-X,B,-Z),(X,B,-Z)], u+2*d+w, v+d, w, h, (0,0,-127)),
-        ([(-X,A,-Z),(-X,A,Z),(-X,B,Z),(-X,B,-Z)], u, v+d, d, h, (-127,0,0)),
-        ([(X,A,Z),(X,A,-Z),(X,B,-Z),(X,B,Z)], u+d+w, v+d, d, h, (127,0,0)),
-        ([(-X,B,Z),(X,B,Z),(X,B,-Z),(-X,B,-Z)], u+d, v, w, d, (0,127,0)),
-        ([(-X,A,-Z),(X,A,-Z),(X,A,Z),(-X,A,Z)], u+d+w, v, w, d, (0,-127,0)),
+        [(-X,A,Z),(X,A,Z),(X,B,Z),(-X,B,Z)],
+        [(X,A,-Z),(-X,A,-Z),(-X,B,-Z),(X,B,-Z)],
+        [(-X,A,-Z),(-X,A,Z),(-X,B,Z),(-X,B,-Z)],
+        [(X,A,Z),(X,A,-Z),(X,B,-Z),(X,B,Z)],
+        [(-X,B,Z),(X,B,Z),(X,B,-Z),(-X,B,-Z)],
+        [(-X,A,-Z),(X,A,-Z),(X,A,Z),(-X,A,Z)],
     ]
     verts = []
-    for corners, rx, ry, rw, rh, normal in faces:
-        uv = [(rx, ry+rh), (rx+rw, ry+rh), (rx+rw, ry), (rx, ry)]
-        for i in range(4):
-            x, y, z = corners[i]
-            s, t = uv[i]
-            # Disable directional lighting for exact skin colors; Vtx.cn becomes RGBA.
-            verts.append((round((x+xo)*5), round(y*5), round(z*5),
-                           round(s*32), round(t*32), 255, 255, 255))
+    for corners in faces:
+        for x, y, z in corners:
+            verts.append((round((x + xo) * 5), round(y * 5), round(z * 5), 0, 0, 255, 255, 255))
     return verts
 
 def write_vertices(f, name, suffix, vertices):
@@ -114,21 +41,17 @@ def write_vertices(f, name, suffix, vertices):
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
-    f.write("/* Exact six-face Steve cubes and UVs ported from GAME_ENGINES-wiiblox (1).html. */\n")
+    f.write("/* Generated untextured Steve block geometry: six faces per prism. */\\n")
     for name, part in PARTS.items():
-        base = cube_vertices(part["base"], part["base_bank"])
-        overlay = cube_vertices(part["overlay"], part["overlay_bank"])
-        write_vertices(f, name, "base", base)
-        write_vertices(f, name, "overlay", overlay)
-        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
-        f.write("    gsDPPipeSync(),\n")
-        f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\n")
-        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\n")
-        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\n")
+        vertices = cube_vertices(part)
+        write_vertices(f, name, "base", vertices)
+        f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
+        f.write("    gsDPPipeSync(),\\n")
+        f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\\n")
+        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\\n")
+        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\\n")
         for face in range(6):
             i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
-        # Omit the overlay shell for the plain white block test.
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
-        f.write("    gsSPEndDisplayList(),\n};\n")
-print(f"Generated exact Steve atlas and six-face model: {out}")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
+        f.write("    gsSPEndDisplayList(),\\n};\\n")
+print(f"Generated six-face white Steve geometry: {out}")
