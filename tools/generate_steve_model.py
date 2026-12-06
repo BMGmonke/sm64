@@ -14,11 +14,11 @@ def rgba16(px):
 
 tex = [rgba16(skin.getpixel((x, y))) for y in range(32) for x in range(64)]
 with (ROOT / "actors/steve/skin_texture.inc.c").open("w") as f:
-    f.write("/* Generated from assets/steve/steve_skin.png; N64 RGBA16. */\\n")
-    f.write("static const u16 steve_skin_texture[64 * 32] = {\\n")
+    f.write("/* Generated from assets/steve/steve_skin.png; N64 RGBA16. */\n")
+    f.write("static const u16 steve_skin_texture[64 * 32] = {\n")
     for i in range(0, len(tex), 16):
-        f.write("    " + ", ".join(f"0x{v:04X}" for v in tex[i:i+16]) + ",\\n")
-    f.write("};\\n")
+        f.write("    " + ", ".join(f"0x{v:04X}" for v in tex[i:i+16]) + ",\n")
+    f.write("};\n")
 
 # Base-layer Minecraft ModelPart.Cube definitions from the HTML reference.
 # Classic 64x32 skins mirror the right arm/leg UVs for the left limbs.
@@ -56,18 +56,18 @@ def cube_vertices(w, h, d, u, v, inflate, y0, xo, mirror_uv):
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
-    f.write("/* Generated exact Minecraft Steve ModelPart cubes and classic skin UVs. */\\n")
+    f.write("/* Generated exact Minecraft Steve ModelPart cubes and classic skin UVs. */\n")
     for name, cube in PARTS.items():
         verts = cube_vertices(*cube)
-        f.write(f"static const Vtx steve_{name}_vtx[24] = {{\\n")
+        f.write(f"static const Vtx steve_{name}_vtx[24] = {{\n")
         for x, y, z, s, t in verts:
-            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\\n")
-        f.write("};\\n")
-        f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
-        f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\\n")
-        f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\\n")
+            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\n")
+        f.write("};\n")
+        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
+        f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
+        f.write(f"    gsSPVertex(steve_{name}_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
-        f.write("    gsSPEndDisplayList(),\\n};\\n")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+        f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated classic Steve geometry: {out}")
