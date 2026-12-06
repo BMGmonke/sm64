@@ -106,8 +106,11 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
+        s32 swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
+                     || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
+                     || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
         /* Mirror the HTML tick(): displacement -> limb amount, .4 smoothing,
-         * then advance the limb phase once per simulation update (not per render). */
+         * then advance gait, age, and swing once per simulation update. */
         if (sSteveLastUpdate != gAreaUpdateCounter) {
             f32 speed = gMarioState->forwardVel;
             if (speed < 0.0f) speed = -speed;
@@ -132,6 +135,12 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
             sSteveSpeed += (speed - sSteveSpeed) * 0.4f;
             sSteveWalk += sSteveSpeed;
             sSteveAge += 0.6666667f;
+            if (swinging) {
+                sSteveSwing += 1.0f / 6.0f;
+                if (sSteveSwing >= 1.0f) sSteveSwing = 0.0f;
+            } else {
+                sSteveSwing = 0.0f;
+            }
             sSteveLastUpdate = gAreaUpdateCounter;
         }
         s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
@@ -145,17 +154,7 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         if (cameraPitch < -0x4000) cameraPitch = -0x4000;
         f32 headX = -(f32) cameraPitch * (3.14159265f / 32768.0f);
         f32 headY = -(f32) headYaw * (3.14159265f / 32768.0f);
-        s32 swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
-                     || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
-                     || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
-        if (sSteveLastUpdate == gAreaUpdateCounter) {
-            if (swinging) {
-                sSteveSwing += 1.0f / 6.0f;
-                if (sSteveSwing >= 1.0f) sSteveSwing = 0.0f;
-            } else {
-                sSteveSwing = 0.0f;
-            }
-        }
+
         s32 joint = 0;
         steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
     }
