@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate N64 RGBA16 Steve skin texture and UV-mapped cuboid display lists."""
+"""Generate Steve's classic 64x32 skin texture and correctly oriented cuboids."""
 from pathlib import Path
 from PIL import Image
 
@@ -13,56 +13,56 @@ def rgba16(px):
     return ((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | (a >> 7)
 
 tex = [rgba16(skin.getpixel((x, y))) for y in range(32) for x in range(64)]
-out = ROOT / "actors/steve/skin_texture.inc.c"
-with out.open("w") as f:
+with (ROOT / "actors/steve/skin_texture.inc.c").open("w") as f:
     f.write("/* Generated from assets/steve/steve_skin.png; N64 RGBA16. */\n")
     f.write("static const u16 steve_skin_texture[64 * 32] = {\n")
     for i in range(0, len(tex), 16):
         f.write("    " + ", ".join(f"0x{v:04X}" for v in tex[i:i+16]) + ",\n")
     f.write("};\n")
 
-# Each atlas rectangle is (u, v, width, height), in classic 64x32 skin pixels.
+# Classic skin atlas rectangles: front, back, left, right, top, bottom.
 UV = {
- "head": [(8,8,8,8),(24,8,8,8),(0,8,8,8),(16,8,8,8),(8,0,8,8),(16,0,8,8)],
- "torso":[(20,20,8,12),(32,20,8,12),(16,20,4,12),(28,20,4,12),(20,16,8,4),(28,16,8,4)],
- "arm":  [(44,20,4,12),(52,20,4,12),(40,20,4,12),(48,20,4,12),(44,16,4,4),(48,16,4,4)],
- "leg":  [(4,20,4,12),(12,20,4,12),(0,20,4,12),(8,20,4,12),(4,16,4,4),(8,16,4,4)],
+    "head":   [(8,8,8,8),(24,8,8,8),(0,8,8,8),(16,8,8,8),(8,0,8,8),(16,0,8,8)],
+    "torso":  [(20,20,8,12),(32,20,8,12),(16,20,4,12),(28,20,4,12),(20,16,8,4),(28,16,8,4)],
+    "arm":    [(44,20,4,12),(52,20,4,12),(40,20,4,12),(48,20,4,12),(44,16,4,4),(48,16,4,4)],
+    "leg":    [(4,20,4,12),(12,20,4,12),(0,20,4,12),(8,20,4,12),(4,16,4,4),(8,16,4,4)],
 }
-# Coordinates are (vertical X, lateral Y, depth Z). The six faces are front,
-# back, left, right, top, bottom; each face is a four-vertex quad.
-def faces(x0, x1, half_y, half_z):
+
+# SM64 coordinates: X is left/right, Y is vertical, Z is front/back.
+# Each cuboid is authored around its joint pivot; limbs extend down from Y=0.
+def faces(y0, y1, half_x, half_z):
     return [
-      [(x0,-half_y,half_z),(x1,-half_y,half_z),(x1,half_y,half_z),(x0,half_y,half_z)],
-      [(x0,half_y,-half_z),(x1,half_y,-half_z),(x1,-half_y,-half_z),(x0,-half_y,-half_z)],
-      [(x0,-half_y,-half_z),(x1,-half_y,-half_z),(x1,-half_y,half_z),(x0,-half_y,half_z)],
-      [(x0,half_y,half_z),(x1,half_y,half_z),(x1,half_y,-half_z),(x0,half_y,-half_z)],
-      [(x1,-half_y,half_z),(x1,-half_y,-half_z),(x1,half_y,-half_z),(x1,half_y,half_z)],
-      [(x0,-half_y,-half_z),(x0,-half_y,half_z),(x0,half_y,half_z),(x0,half_y,-half_z)],
+        [(-half_x,y0,half_z),(half_x,y0,half_z),(half_x,y1,half_z),(-half_x,y1,half_z)],
+        [(half_x,y0,-half_z),(-half_x,y0,-half_z),(-half_x,y1,-half_z),(half_x,y1,-half_z)],
+        [(-half_x,y0,-half_z),(-half_x,y0,half_z),(-half_x,y1,half_z),(-half_x,y1,-half_z)],
+        [(half_x,y0,half_z),(half_x,y0,-half_z),(half_x,y1,-half_z),(half_x,y1,half_z)],
+        [(-half_x,y1,half_z),(half_x,y1,half_z),(half_x,y1,-half_z),(-half_x,y1,-half_z)],
+        [(-half_x,y0,-half_z),(half_x,y0,-half_z),(half_x,y0,half_z),(-half_x,y0,half_z)],
     ]
 
 parts = [
- ("head","head",0,128,64,64),
- ("torso","torso",-48,48,64,32),
- ("hips","torso",-24,24,64,32),
- ("left_arm","arm",-96,0,32,32),
- ("right_arm","arm",-96,0,32,32),
- ("left_forearm","arm",-96,0,32,32),
- ("right_forearm","arm",-96,0,32,32),
- ("left_hand","arm",-32,0,32,32),
- ("right_hand","arm",-32,0,32,32),
- ("left_thigh","leg",-96,0,32,32),
- ("right_thigh","leg",-96,0,32,32),
- ("left_leg","leg",-96,0,32,32),
- ("right_leg","leg",-96,0,32,32),
- ("left_foot","leg",-32,0,32,48),
- ("right_foot","leg",-32,0,32,48),
+    ("head","head",0,64,32,32),
+    ("torso","torso",0,96,32,16),
+    ("hips","torso",0,32,32,16),
+    ("left_arm","arm",-48,0,16,16),
+    ("right_arm","arm",-48,0,16,16),
+    ("left_forearm","arm",-48,0,16,16),
+    ("right_forearm","arm",-48,0,16,16),
+    ("left_hand","arm",-16,0,16,16),
+    ("right_hand","arm",-16,0,16,16),
+    ("left_thigh","leg",-48,0,16,16),
+    ("right_thigh","leg",-48,0,16,16),
+    ("left_leg","leg",-48,0,16,16),
+    ("right_leg","leg",-48,0,16,16),
+    ("left_foot","leg",-16,0,16,24),
+    ("right_foot","leg",-16,0,16,24),
 ]
 geom = ROOT / "actors/steve/model_geometry.inc.c"
 with geom.open("w") as f:
-    f.write("/* Generated UV-mapped Steve cuboids. */\n")
-    for name, atlas, x0, x1, hy, hz in parts:
+    f.write("/* Generated UV-mapped Steve cuboids in SM64 XYZ coordinates. */\n")
+    for name, atlas, y0, y1, hx, hz in parts:
         verts = []
-        for face, rect in zip(faces(x0,x1,hy,hz), UV[atlas]):
+        for face, rect in zip(faces(y0,y1,hx,hz), UV[atlas]):
             u,v,w,h = rect
             uv = [(u,v+h),(u+w,v+h),(u+w,v),(u,v)]
             for (x,y,z),(s,t) in zip(face,uv):
@@ -77,4 +77,4 @@ with geom.open("w") as f:
         for i in range(0,24,4):
             f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
-print(f"Generated {out} and {geom}")
+print(f"Generated {ROOT / 'actors/steve/skin_texture.inc.c'} and {geom}")
