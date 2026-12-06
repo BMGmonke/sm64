@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "area.h"
 #include "audio/external.h"
 #include "camera.h"
@@ -220,6 +221,32 @@ void update_air_without_turn(struct MarioState *m) {
     f32 intendedMag;
 
     if (!check_horizontal_wind(m)) {
+        if (m->action == ACT_JUMP || m->action == ACT_DOUBLE_JUMP
+            || m->action == ACT_TRIPLE_JUMP || m->action == ACT_FREEFALL
+            || m->action == ACT_HOLD_JUMP || m->action == ACT_HOLD_FREEFALL) {
+            f32 inputMag = m->intendedMag / 32.0f;
+            f32 inputX;
+            f32 inputZ;
+
+            if (inputMag > 1.0f) {
+                inputMag = 1.0f;
+            }
+
+            inputX = sins(m->intendedYaw) * inputMag;
+            inputZ = coss(m->intendedYaw) * inputMag;
+
+            /* Vanilla Steve's low air-control acceleration and air drag. */
+            m->slideVelX = (m->slideVelX + inputX * STEVE_MC_AIR_ACCEL)
+                           * STEVE_MC_AIR_FRICTION;
+            m->slideVelZ = (m->slideVelZ + inputZ * STEVE_MC_AIR_ACCEL)
+                           * STEVE_MC_AIR_FRICTION;
+            m->forwardVel = sqrtf(m->slideVelX * m->slideVelX
+                                  + m->slideVelZ * m->slideVelZ);
+            m->vel[0] = m->slideVelX;
+            m->vel[2] = m->slideVelZ;
+            return;
+        }
+
         dragThreshold = m->action == ACT_LONG_JUMP ? 48.0f : 32.0f;
         m->forwardVel = approach_f32(m->forwardVel, 0.0f, 0.35f, 0.35f);
 
@@ -231,7 +258,6 @@ void update_air_without_turn(struct MarioState *m) {
             sidewaysSpeed = intendedMag * sins(intendedDYaw) * 10.0f;
         }
 
-        //! Uncapped air speed. Net positive when moving forward.
         if (m->forwardVel > dragThreshold) {
             m->forwardVel -= 1.0f;
         }
