@@ -52,7 +52,9 @@ static s16 steve_rad_to_angle(f32 radians) {
 }
 
 static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak, f32 headX, f32 headY, f32 sw) {
-    for (; node != NULL; node = node->next) {
+    struct GraphNode *first = node;
+    if (first == NULL) return;
+    do {
         if (node->type == GRAPH_NODE_TYPE_TRANSLATION_ROTATION) {
             struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
             s32 i = (*joint)++;
@@ -95,7 +97,8 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             part->rotation[2] = steve_rad_to_angle(-rz);
         }
         if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak, headX, headY, sw);
-    }
+        node = node->next;
+    } while (node != first);
 }
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
