@@ -41,6 +41,9 @@ static s16 sFlyingCarpetRippleTimer = 0;
 
 s8 gFlyingCarpetState;
 
+/* Toggled by B: first-person view with a camera-mounted-style Steve arm. */
+s32 gSteveFirstPerson = FALSE;
+
 // Minecraft HumanoidModel.setupAnim port for the six-part Steve rig.
 static f32 sSteveWalk = 0.0f;
 static f32 sSteveSpeed = 0.0f;
@@ -94,6 +97,23 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
                 px = 9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
             }
             if (i >= 1 && i <= 6) {
+                /* First person keeps only the right arm visible. Move it forward
+                 * and down so it occupies the lower-right of the view. */
+                if (gSteveFirstPerson) {
+                    if (i != 3) {
+                        node->flags |= GRAPH_RENDER_INVISIBLE;
+                    } else {
+                        node->flags &= ~GRAPH_RENDER_INVISIBLE;
+                        px = -38.0f;
+                        py = 100.0f;
+                        pz = 34.0f;
+                        rx = -0.95f + idleSwing * 0.35f;
+                        ry = 0.0f;
+                        rz = -0.12f;
+                    }
+                } else {
+                    node->flags &= ~GRAPH_RENDER_INVISIBLE;
+                }
                 part->translation[0] = (s16) px;
                 part->translation[1] = (s16) py;
                 part->translation[2] = (s16) pz;
