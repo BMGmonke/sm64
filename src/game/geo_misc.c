@@ -55,27 +55,27 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             s32 i = (*joint)++;
             f32 rx = 0.0f, ry = 0.0f, rz = 0.0f;
             f32 px = 0.0f, py = 0.0f, pz = 0.0f;
-            f32 idleX = coss((s16) (age * 0x05C0)) * 0.05f + 0.05f;
-            f32 idleSwing = sins((s16) (age * 0x0440)) * 0.05f;
+            f32 idleX = coss((s16) (age * 0x03AB)) * 0.05f + 0.05f;
+            f32 idleSwing = sins((s16) (age * 0x02BB)) * 0.05f;
             if (i == 1) {
                 py = 192.0f - 33.6f * sneak;
             } else if (i == 2) {
                 rx = 0.5f * sneak;
                 py = 192.0f - 25.6f * sneak;
             } else if (i == 3) {
-                rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
+                rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
                 rz = idleX;
                 px = -40.0f; py = 176.0f - 25.6f * sneak;
             } else if (i == 4) {
-                rx = coss((s16) (lp * 0x6AA2)) * ls + 0.4f * sneak - idleSwing;
+                rx = coss((s16) (lp * 0x1B24)) * ls + 0.4f * sneak - idleSwing;
                 rz = -idleX;
-                px = 40.0f; py = 176.0f + 25.6f * sneak;
+                px = 40.0f; py = 176.0f - 25.6f * sneak;
             } else if (i == 5) {
-                rx = coss((s16) (lp * 0x6AA2)) * 1.4f * ls;
+                rx = coss((s16) (lp * 0x1B24)) * 1.4f * ls;
                 px = -15.2f; py = 96.0f - 1.6f * sneak; pz = -32.0f * sneak;
             } else if (i == 6) {
-                rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * 1.4f * ls;
-                px = 15.2f; py = 96.0f + 1.6f * sneak; pz = 32.0f * sneak;
+                rx = coss((s16) (lp * 0x1B24 + 0x8000)) * 1.4f * ls;
+                px = 15.2f; py = 96.0f - 1.6f * sneak; pz = -32.0f * sneak;
             }
             part->translation[0] = (s16) px;
             part->translation[1] = (s16) py;
@@ -97,7 +97,7 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
         sSteveWalk += sSteveSpeed * 0.667f;
         sSteveAge += 0.667f;
-        s32 sneak = (gMarioState->action == ACT_START_CROUCHING);
+        s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
         s32 joint = 0;
         steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak);
     }
