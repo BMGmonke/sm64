@@ -58,24 +58,24 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             f32 idleX = coss((s16) (age * 0x03AB)) * 0.05f + 0.05f;
             f32 idleSwing = sins((s16) (age * 0x02BB)) * 0.05f;
             if (i == 1) {
-                py = 192.0f - 33.6f * sneak;
+                py = 120.0f - 21.0f * sneak;
             } else if (i == 2) {
                 rx = 0.5f * sneak;
-                py = 192.0f - 25.6f * sneak;
+                py = 120.0f - 16.0f * sneak;
             } else if (i == 3) {
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
                 rz = idleX;
-                px = -40.0f; py = 176.0f - 25.6f * sneak;
+                px = -25.0f; py = 110.0f - 16.0f * sneak;
             } else if (i == 4) {
                 rx = coss((s16) (lp * 0x1B24)) * ls + 0.4f * sneak - idleSwing;
                 rz = -idleX;
-                px = 40.0f; py = 176.0f - 25.6f * sneak;
+                px = 25.0f; py = 110.0f - 16.0f * sneak;
             } else if (i == 5) {
                 rx = coss((s16) (lp * 0x1B24)) * 1.4f * ls;
-                px = -15.2f; py = 96.0f - 1.6f * sneak; pz = -32.0f * sneak;
+                px = -9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
             } else if (i == 6) {
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * 1.4f * ls;
-                px = 15.2f; py = 96.0f - 1.6f * sneak; pz = -32.0f * sneak;
+                px = 9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
             }
             part->translation[0] = (s16) px;
             part->translation[1] = (s16) py;
@@ -92,8 +92,8 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
         f32 speed = gMarioState->forwardVel;
         if (speed < 0.0f) speed = -speed;
-        if (speed > 32.0f) speed = 32.0f;
-        speed /= 32.0f;
+        if (speed > 20.0f) speed = 20.0f;
+        speed /= 20.0f;
         sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
         sSteveWalk += sSteveSpeed * 0.667f;
         sSteveAge += 0.667f;
