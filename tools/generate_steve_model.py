@@ -1,59 +1,91 @@
 #!/usr/bin/env python3
-"""Generate solid white six-face rectangular prisms for Steve."""
+"""Build Steve from the original Thwomp body mesh, scaled into six white parts."""
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "actors/thwomp/model.inc.c"
+source = SOURCE.read_text()
 
-# Plain, untextured white rectangular prisms. Each face owns four vertices,
-# avoiding shared-vertex normal/UV artifacts and making every face explicit.
+# The first Thwomp display list is the complete body mesh. Its second display
+# list is only the face decal, so it is intentionally excluded.
+mesh_match = re.search(
+    r"const Gfx thwomp_seg5_dl_0500B570\[\] = \{([\s\S]*?)\n\};",
+    source,
+)
+if not mesh_match:
+    raise SystemExit("Could not find Thwomp main mesh display list")
+mesh_body = mesh_match.group(1)
+
+vertex_arrays = {}
+for match in re.finditer(
+    r"static const Vtx (thwomp_seg5_vertex_[A-Fa-f0-9]+)\[\] = \{([\s\S]*?)\n\};",
+    source,
+):
+    entries = []
+    for line in match.group(2).splitlines():
+        v = re.search(
+            r"\{\{\{\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\},\s*0,\s*\{[^}]*\},\s*\{[^}]*\}\}\}",
+            line,
+        )
+        if v:
+            entries.append(tuple(map(int, v.groups())))
+    if entries:
+        vertex_arrays[match.group(1)] = entries
+
+commands = []
+for line in mesh_body.splitlines():
+    line = line.strip()
+    if line.startswith("gsSPVertex(") or line.startswith("gsSP2Triangles(") or line.startswith("gsSP1Triangle("):
+        commands.append(line)
+
+used = re.findall(r"gsSPVertex\((thwomp_seg5_vertex_[A-Fa-f0-9]+)", "\n".join(commands))
+if not used or any(name not in vertex_arrays for name in used):
+    raise SystemExit("Thwomp mesh vertex arrays could not be resolved")
+
+# Mesh target dimensions are in classic Minecraft model units, converted to
+# SM64 actor units at 5 units per model pixel.
 PARTS = {
-    "head": (8, 8, 8, 0, 0, 0),
-    "body": (8, 12, 4, 0, -12, 0),
-    "right_arm": (4, 12, 4, -1, -10, 0),
-    "left_arm": (4, 12, 4, 1, -10, 0),
-    "right_leg": (4, 12, 4, 0, -12, 0),
-    "left_leg": (4, 12, 4, 0, -12, 0),
+    "head": (8, 8, 8, 0),
+    "body": (8, 12, 4, -6),
+    "right_arm": (4, 12, 4, -6),
+    "left_arm": (4, 12, 4, -6),
+    "right_leg": (4, 12, 4, -6),
+    "left_leg": (4, 12, 4, -6),
 }
+all_vertices = [v for arr in vertex_arrays.values() for v in arr]
+mins = [min(v[i] for v in all_vertices) for i in range(3)]
+maxs = [max(v[i] for v in all_vertices) for i in range(3)]
+spans = [maxs[i] - mins[i] for i in range(3)]
 
-def cube_vertices(part):
-    w, h, d, xo, y0, _ = part
-    X, Z = w / 2, d / 2
-    A, B = y0, y0 + h
-    faces = [
-        [(-X,A,Z),(X,A,Z),(X,B,Z),(-X,B,Z)],
-        [(X,A,-Z),(-X,A,-Z),(-X,B,-Z),(X,B,-Z)],
-        [(-X,A,-Z),(-X,A,Z),(-X,B,Z),(-X,B,-Z)],
-        [(X,A,Z),(X,A,-Z),(X,B,-Z),(X,B,Z)],
-        [(-X,B,Z),(X,B,Z),(X,B,-Z),(-X,B,-Z)],
-        [(-X,A,-Z),(X,A,-Z),(X,A,Z),(-X,A,Z)],
-    ]
-    verts = []
-    for corners in faces:
-        for x, y, z in corners:
-            verts.append((round((x + xo) * 5), round(y * 5), round(z * 5), 0, 0, 255, 255, 255))
-    return verts
-
-def write_vertices(f, name, suffix, vertices):
-    f.write(f"static const Vtx steve_{name}_{suffix}_vtx[24] = {{\n")
-    for x, y, z, s, t, nx, ny, nz in vertices:
-        f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{{nx},{ny},{nz},255}}}}}},\n")
-    f.write("};\n")
+def scaled_vertex(v, dims, y_center):
+    width, height, depth, _ = dims
+    x = round(((v[0] - (mins[0] + maxs[0]) / 2) / spans[0]) * width * 5)
+    y = round(((v[1] - (mins[1] + maxs[1]) / 2) / spans[1]) * height * 5 + y_center * 5)
+    z = round(((v[2] - (mins[2] + maxs[2]) / 2) / spans[2]) * depth * 5)
+    return x, y, z
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
-    f.write("/* Generated untextured Steve block geometry: six faces per prism. */\n")
-    for name, part in PARTS.items():
-        vertices = cube_vertices(part)
-        write_vertices(f, name, "base", vertices)
-        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
+    f.write("/* Thwomp main mesh reused as solid white Steve body parts. */\n")
+    f.write("#define STEVE_WHITE_MESH_STATE gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE)\n")
+    for part, dims in PARTS.items():
+        for old_name in dict.fromkeys(used):
+            name = old_name.replace("thwomp_seg5_vertex_", f"steve_{part}_vtx_")
+            entries = vertex_arrays[old_name]
+            f.write(f"static const Vtx {name}[{len(entries)}] = {{\n")
+            for v in entries:
+                x, y, z = scaled_vertex(v, dims, dims[3])
+                f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{0, 0}}, {{255, 255, 255, 255}}}}}},\n")
+            f.write("};\n")
+        f.write(f"const Gfx steve_{part}_dl[] = {{\n")
         f.write("    gsDPPipeSync(),\n")
         f.write("    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),\n")
         f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\n")
-        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\n")
-        for face in range(6):
-            i = face * 4
-            # Draw both windings so culling cannot hide a prism face.
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
-            f.write(f"    gsSP2Triangles({i+2}, {i+1}, {i}, 0, {i+3}, {i+2}, {i}, 0),\n")
+        for command in commands:
+            for old_name in dict.fromkeys(used):
+                command = command.replace(old_name, old_name.replace("thwomp_seg5_vertex_", f"steve_{part}_vtx_"))
+            f.write(f"    {command}\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
-print(f"Generated six-face white Steve geometry: {out}")
+    f.write("#undef STEVE_WHITE_MESH_STATE\n")
+print(f"Generated six white Steve parts from Thwomp main mesh: {out}")
