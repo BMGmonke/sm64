@@ -34,11 +34,11 @@ def rgba16(px):
 def write_texture(path, image, symbol):
     pixels = [rgba16(image.getpixel((x, y))) for y in range(32) for x in range(64)]
     with path.open("w") as f:
-        f.write("/* Generated from the HTML's 64x64 legacy skin atlas; N64 RGBA16. */\\n")
-        f.write(f"ALIGNED8 static const u16 {symbol}[64 * 32] = {{\\n")
+        f.write("/* Generated from the HTML's 64x64 legacy skin atlas; N64 RGBA16. */\n")
+        f.write(f"ALIGNED8 static const u16 {symbol}[64 * 32] = {{\n")
         for i in range(0, len(pixels), 16):
-            f.write("    " + ", ".join(f"0x{v:04X}" for v in pixels[i:i+16]) + ",\\n")
-        f.write("};\\n")
+            f.write("    " + ", ".join(f"0x{v:04X}" for v in pixels[i:i+16]) + ",\n")
+        f.write("};\n")
 
 # Each 64x32 bank fits N64 TMEM (4 KiB). The lower bank holds mirrored legacy limbs
 # and transparent overlay texels, so no 64x64 texture is ever loaded at once.
@@ -106,49 +106,49 @@ def cube_vertices(cube, bank):
     return verts
 
 def write_vertices(f, name, suffix, vertices):
-    f.write(f"static const Vtx steve_{name}_{suffix}_vtx[24] = {{\\n")
+    f.write(f"static const Vtx steve_{name}_{suffix}_vtx[24] = {{\n")
     for x, y, z, s, t, nx, ny, nz in vertices:
-        f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{{nx},{ny},{nz},255}}}}}},\\n")
-    f.write("};\\n")
+        f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{{nx},{ny},{nz},255}}}}}},\n")
+    f.write("};\n")
 
 out = ROOT / "actors/steve/model_geometry.inc.c"
 with out.open("w") as f:
-    f.write("/* Exact six-face Steve cubes and UVs ported from GAME_ENGINES-wiiblox (1).html. */\\n")
-    f.write("static const Lights1 steve_lights = gdSPDefLights1(0x7f, 0x7f, 0x7f, 0xff, 0xff, 0xff, 0x28, 0x28, 0x28);\\n")
+    f.write("/* Exact six-face Steve cubes and UVs ported from GAME_ENGINES-wiiblox (1).html. */\n")
+    f.write("static const Lights1 steve_lights = gdSPDefLights1(0x7f, 0x7f, 0x7f, 0xff, 0xff, 0xff, 0x28, 0x28, 0x28);\n")
     for name, part in PARTS.items():
         base = cube_vertices(part["base"], part["base_bank"])
         overlay = cube_vertices(part["overlay"], part["overlay_bank"])
         write_vertices(f, name, "base", base)
         write_vertices(f, name, "overlay", overlay)
-        f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
-        f.write("    gsDPPipeSync(),\\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\\n")
-        f.write("    gsDPSetTextureLOD(G_TL_TILE),\\n")
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\\n")
-        f.write("    gsSPSetLights1(steve_lights),\\n")
-        f.write("    gsSPSetGeometryMode(G_LIGHTING),\\n")
-        f.write("    gsSPClearGeometryMode(G_CULL_BACK | G_CULL_FRONT),\\n")
-        f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\\n")
+        f.write(f"const Gfx steve_{name}_dl[] = {{\n")
+        f.write("    gsDPPipeSync(),\n")
+        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
+        f.write("    gsDPSetTextureLOD(G_TL_TILE),\n")
+        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
+        f.write("    gsSPSetLights1(steve_lights),\n")
+        f.write("    gsSPSetGeometryMode(G_LIGHTING),\n")
+        f.write("    gsSPClearGeometryMode(G_CULL_BACK | G_CULL_FRONT),\n")
+        f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
         base_tex = "steve_skin_lower_texture" if part["base_bank"] else "steve_skin_texture"
         overlay_tex = "steve_skin_lower_texture" if part["overlay_bank"] else "steve_skin_texture"
-        f.write(f"    gsDPLoadTextureBlock({base_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\\n")
-        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\\n")
+        f.write(f"    gsDPLoadTextureBlock({base_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
+        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
+        f.write(f"    gsSPVertex(steve_{name}_base_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
-        f.write("    gsDPPipeSync(),\\n")
-        f.write("    gsDPSetAlphaCompare(G_AC_THRESHOLD),\\n")
-        f.write("    gsDPSetBlendColor(0, 0, 0, 0x80),\\n")
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGBA, G_CC_MODULATERGBA),\\n")
-        f.write(f"    gsDPLoadTextureBlock({overlay_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\\n")
-        f.write(f"    gsSPVertex(steve_{name}_overlay_vtx, 24, 0),\\n")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+        f.write("    gsDPPipeSync(),\n")
+        f.write("    gsDPSetAlphaCompare(G_AC_THRESHOLD),\n")
+        f.write("    gsDPSetBlendColor(0, 0, 0, 0x80),\n")
+        f.write("    gsDPSetCombineMode(G_CC_MODULATERGBA, G_CC_MODULATERGBA),\n")
+        f.write(f"    gsDPLoadTextureBlock({overlay_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
+        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
+        f.write(f"    gsSPVertex(steve_{name}_overlay_vtx, 24, 0),\n")
         for face in range(6):
             i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
-        f.write("    gsDPSetAlphaCompare(G_AC_NONE),\\n")
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\\n")
-        f.write("    gsSPSetGeometryMode(G_CULL_BACK),\\n")
-        f.write("    gsSPEndDisplayList(),\\n};\\n")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+        f.write("    gsDPSetAlphaCompare(G_AC_NONE),\n")
+        f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
+        f.write("    gsSPSetGeometryMode(G_CULL_BACK),\n")
+        f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated exact Steve atlas and six-face model: {out}")
