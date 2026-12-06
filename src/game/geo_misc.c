@@ -103,8 +103,10 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
-        f32 speed = gMarioState->forwardVel;
-        if (speed < 0.0f) speed = -speed;
+        /* Use world-space horizontal velocity; forwardVel can remain stale during
+         * several SM64 action transitions and cutscene exits. */
+        f32 speed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
+                        + gMarioState->vel[2] * gMarioState->vel[2]);
         if (speed > 32.0f) speed = 32.0f;
         speed /= 32.0f;
         sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
