@@ -110,18 +110,13 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL) {
         s32 hasPlayerState = (gMarioState != NULL);
-        s32 swinging = FALSE;
         s32 sneak = FALSE;
         f32 headX = 0.0f, headY = 0.0f;
 
         /* Steve's rig is posed entirely by this driver. Mario's animation IDs,
          * animation frames, and AnimInfo are deliberately never consulted. */
         if (hasPlayerState) {
-            swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
-                     || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
-                     || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
-            sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING
-                  || gMarioState->action == ACT_CROUCH_SLIDE);
+            /* All player actions reuse the same idle pose. */
         }
 
         /* Advance the Steve animation clock even during transitions where the
@@ -149,17 +144,11 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
                     if (horizontalSpeed > speed) speed = horizontalSpeed;
                 }
             }
-            if (speed > 32.0f) speed = 32.0f;
-            speed /= 20.0f;
-            sSteveSpeed += (speed - sSteveSpeed) * 0.4f;
-            sSteveWalk += sSteveSpeed;
+            /* Keep Steve in the idle animation during every action. */
+            sSteveSpeed = 0.0f;
+            sSteveWalk = 0.0f;
+            sSteveSwing = 0.0f;
             sSteveAge += 1.2f;
-            if (swinging) {
-                sSteveSwing += 1.0f / 6.0f;
-                if (sSteveSwing >= 1.0f) sSteveSwing = 0.0f;
-            } else {
-                sSteveSwing = 0.0f;
-            }
             sSteveLastUpdate = gAreaUpdateCounter;
         }
 
@@ -178,8 +167,8 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         }
 
         s32 joint = 0;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk,
-                         sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, 0.0f,
+                         0.0f, sSteveAge, 0, headX, headY, 0.0f);
     }
     return NULL;
 }
