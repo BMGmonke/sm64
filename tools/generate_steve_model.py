@@ -53,7 +53,7 @@ with out.open("w") as f:
         for face in range(6):
             i = face * 4
             # Draw both windings so culling cannot hide a prism face.
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\\n")
-            f.write(f"    gsSP2Triangles({i+2}, {i+1}, {i}, 0, {i+3}, {i+2}, {i}, 0),\\n")
+            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
+            f.write(f"    gsSP2Triangles({i+2}, {i+1}, {i}, 0, {i+3}, {i+2}, {i}, 0),\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
 print(f"Generated six-face white Steve geometry: {out}")
