@@ -58,21 +58,21 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             f32 idleX = coss((s16) (age * 0x05C0)) * 0.05f + 0.05f;
             f32 idleSwing = sins((s16) (age * 0x0440)) * 0.05f;
             if (i == 1) {
-                py = 192.0f;
+                py = 192.0f - 33.6f * sneak;
             } else if (i == 2) {
                 rx = 0.5f * sneak;
-                py = 96.0f + 25.6f * sneak;
+                py = 192.0f - 25.6f * sneak;
             } else if (i == 3) {
                 rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
                 rz = idleX;
-                px = -40.0f; py = 176.0f + 25.6f * sneak;
+                px = -40.0f; py = 176.0f - 25.6f * sneak;
             } else if (i == 4) {
                 rx = coss((s16) (lp * 0x6AA2)) * ls + 0.4f * sneak - idleSwing;
                 rz = -idleX;
                 px = 40.0f; py = 176.0f + 25.6f * sneak;
             } else if (i == 5) {
                 rx = coss((s16) (lp * 0x6AA2)) * 1.4f * ls;
-                px = -15.2f; py = 96.0f + 1.6f * sneak; pz = 32.0f * sneak;
+                px = -15.2f; py = 96.0f - 1.6f * sneak; pz = -32.0f * sneak;
             } else if (i == 6) {
                 rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * 1.4f * ls;
                 px = 15.2f; py = 96.0f + 1.6f * sneak; pz = 32.0f * sneak;
