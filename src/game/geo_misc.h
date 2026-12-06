@@ -11,6 +11,7 @@ enum FlyingCarpetState {
 };
 
 extern s8 gFlyingCarpetState;
+extern s32 gSteveFirstPerson;
 extern Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, void *context);
 
 #ifndef GBI_FLOATS
