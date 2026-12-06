@@ -68,7 +68,7 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
                 rx = headX; ry = headY;
                 py = 120.0f - 21.0f * sneak;
             } else if (i == 2) {
-                rx = 0.5f * sneak;
+                rx = 0.5f * sneak; ry = bY;
                 py = 120.0f - 16.0f * sneak;
             } else if (i == 3) {
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls - f1 * 1.2f - f2 + 0.4f * sneak + idleSwing;
