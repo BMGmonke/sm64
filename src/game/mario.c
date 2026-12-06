@@ -7,6 +7,7 @@
 #include "behavior_actions.h"
 #include "behavior_data.h"
 #include "camera.h"
+#include "geo_misc.h"
 #include "engine/graph_node.h"
 #include "engine/math_util.h"
 #include "engine/surface_collision.h"
@@ -1260,7 +1261,8 @@ void update_mario_button_inputs(struct MarioState *m) {
     // Don't update for these buttons if squished.
     if (m->squishTimer == 0) {
         if (m->controller->buttonPressed & B_BUTTON) {
-            m->input |= INPUT_B_PRESSED;
+            /* B toggles first person; it no longer triggers the old punch. */
+            gSteveFirstPerson = !gSteveFirstPerson;
         }
 
         if (m->controller->buttonDown & Z_TRIG) {
