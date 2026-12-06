@@ -43,19 +43,19 @@ s8 gFlyingCarpetState;
 // Minecraft HumanoidModel.setupAnim port for the six-part Steve rig.
 static f32 sSteveWalk = 0.0f;
 static f32 sSteveSpeed = 0.0f;
-static f32 sSteveAge = 0.0f;
+static f32 sSteveAge = 0.0f;\nstatic f32 sSteveSwing = 0.0f;
 
 static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
 }
 
-static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak, f32 headX, f32 headY) {
+static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak, f32 headX, f32 headY, f32 sw) {
     for (; node != NULL; node = node->next) {
         if (node->type == GRAPH_NODE_TYPE_TRANSLATION_ROTATION) {
             struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
             s32 i = (*joint)++;
             f32 rx = 0.0f, ry = 0.0f, rz = 0.0f;
-            f32 px = 0.0f, py = 0.0f, pz = 0.0f;
+            f32 px = 0.0f, py = 0.0f, pz = 0.0f;\n            f32 bY = sins(steve_rad_to_angle(sqrtf(sw) * 6.2831853f)) * 0.2f;\n            f32 f = 1.0f - sw; f *= f; f *= f; f = 1.0f - f;\n            f32 f1 = sins(steve_rad_to_angle(f * 3.14159265f));\n            f32 f2 = sins(steve_rad_to_angle(sw * 3.14159265f)) * -(headX - 0.7f) * 0.75f;
             f32 idleX = coss((s16) (age * 0x03AB)) * 0.05f + 0.05f;
             f32 idleSwing = sins((s16) (age * 0x02BB)) * 0.05f;
             if (i == 1) {
@@ -85,7 +85,7 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             part->rotation[1] = steve_rad_to_angle(-ry);
             part->rotation[2] = steve_rad_to_angle(-rz);
         }
-        if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak, headX, headY);
+        if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak, headX, headY, sw);
     }
 }
 
@@ -109,8 +109,15 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         if (cameraPitch < -0x4000) cameraPitch = -0x4000;
         f32 headX = -(f32) cameraPitch * (3.14159265f / 32768.0f);
         f32 headY = -(f32) headYaw * (3.14159265f / 32768.0f);
+        s32 swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
+                     || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
+                     || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
+        if (swinging || sSteveSwing > 0.0f) {
+            sSteveSwing += 1.0f / 9.0f;
+            if (sSteveSwing >= 1.0f) sSteveSwing = swinging ? sSteveSwing - 1.0f : 0.0f;
+        }
         s32 joint = 0;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
     }
     return NULL;
 }
