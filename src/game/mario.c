@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "area.h"
 #include "audio/external.h"
 #include "behavior_actions.h"
@@ -783,8 +784,7 @@ static u32 set_mario_action_airborne(struct MarioState *m, u32 action, u32 actio
 
     switch (action) {
         case ACT_DOUBLE_JUMP:
-            set_mario_y_vel_based_on_fspeed(m, 52.0f, 0.25f);
-            m->forwardVel *= 0.8f;
+            m->vel[1] = STEVE_MC_JUMP_VELOCITY;
             break;
 
         case ACT_BACKFLIP:
@@ -794,8 +794,7 @@ static u32 set_mario_action_airborne(struct MarioState *m, u32 action, u32 actio
             break;
 
         case ACT_TRIPLE_JUMP:
-            set_mario_y_vel_based_on_fspeed(m, 69.0f, 0.0f);
-            m->forwardVel *= 0.8f;
+            m->vel[1] = STEVE_MC_JUMP_VELOCITY;
             break;
 
         case ACT_FLYING_TRIPLE_JUMP:
@@ -821,8 +820,7 @@ static u32 set_mario_action_airborne(struct MarioState *m, u32 action, u32 actio
         case ACT_JUMP:
         case ACT_HOLD_JUMP:
             m->marioObj->header.gfx.animInfo.animID = -1;
-            set_mario_y_vel_based_on_fspeed(m, 42.0f, 0.25f);
-            m->forwardVel *= 0.8f;
+            m->vel[1] = STEVE_MC_JUMP_VELOCITY;
             break;
 
         case ACT_WALL_KICK_AIR:
