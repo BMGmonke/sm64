@@ -108,38 +108,52 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 }
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
-    if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
-        s32 swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
+    if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL) {
+        s32 hasPlayerState = (gMarioState != NULL);
+        s32 swinging = FALSE;
+        s32 sneak = FALSE;
+        f32 headX = 0.0f, headY = 0.0f;
+
+        /* Steve's rig is posed entirely by this driver. Mario's animation IDs,
+         * animation frames, and AnimInfo are deliberately never consulted. */
+        if (hasPlayerState) {
+            swinging = (gMarioState->action == ACT_PUNCHING || gMarioState->action == ACT_MOVE_PUNCHING
                      || gMarioState->action == ACT_THROWING || gMarioState->action == ACT_HEAVY_THROW
                      || gMarioState->action == ACT_DIVE_PICKING_UP || gMarioState->action == ACT_AIR_THROW_LAND);
-        /* Mirror the HTML tick(): displacement -> limb amount, .4 smoothing,
-         * then advance gait, age, and swing once per simulation update. */
+            sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING
+                  || gMarioState->action == ACT_CROUCH_SLIDE);
+        }
+
+        /* Advance the Steve animation clock even during transitions where the
+         * player-state pointer is temporarily unavailable. This guarantees a
+         * continuously animated idle pose instead of a frozen bind pose. */
         if (sSteveLastUpdate != gAreaUpdateCounter) {
-            f32 speed = gMarioState->forwardVel;
-            if (speed < 0.0f) speed = -speed;
-            f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
-            f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
-            if (sSteveHasLastPos) {
-                f32 movedSpeed = sqrtf(dx * dx + dz * dz);
-                if (movedSpeed > speed) speed = movedSpeed;
-            } else {
-                sSteveHasLastPos = TRUE;
-            }
-            sSteveLastPos[0] = gMarioState->pos[0];
-            sSteveLastPos[1] = gMarioState->pos[1];
-            sSteveLastPos[2] = gMarioState->pos[2];
-            {
-                f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
-                                          + gMarioState->vel[2] * gMarioState->vel[2]);
-                if (horizontalSpeed > speed) speed = horizontalSpeed;
+            f32 speed = 0.0f;
+            if (hasPlayerState) {
+                f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
+                f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
+                speed = gMarioState->forwardVel;
+                if (speed < 0.0f) speed = -speed;
+                if (sSteveHasLastPos) {
+                    f32 movedSpeed = sqrtf(dx * dx + dz * dz);
+                    if (movedSpeed > speed) speed = movedSpeed;
+                } else {
+                    sSteveHasLastPos = TRUE;
+                }
+                sSteveLastPos[0] = gMarioState->pos[0];
+                sSteveLastPos[1] = gMarioState->pos[1];
+                sSteveLastPos[2] = gMarioState->pos[2];
+                {
+                    f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
+                                              + gMarioState->vel[2] * gMarioState->vel[2]);
+                    if (horizontalSpeed > speed) speed = horizontalSpeed;
+                }
             }
             if (speed > 32.0f) speed = 32.0f;
-            /* HTML world coordinates use 1 block = 80 SM64 units; its
-             * gait target is min(displacementPerTick * 4, 1). */
             speed /= 20.0f;
             sSteveSpeed += (speed - sSteveSpeed) * 0.4f;
             sSteveWalk += sSteveSpeed;
-            sSteveAge += 0.6666667f;
+            sSteveAge += 1.2f;
             if (swinging) {
                 sSteveSwing += 1.0f / 6.0f;
                 if (sSteveSwing >= 1.0f) sSteveSwing = 0.0f;
@@ -148,20 +162,24 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
             }
             sSteveLastUpdate = gAreaUpdateCounter;
         }
-        s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
-        f32 cameraDistance;
-        s16 cameraPitch, cameraYaw;
-        vec3f_get_dist_and_angle(gLakituState.pos, gLakituState.focus, &cameraDistance, &cameraPitch, &cameraYaw);
-        s16 headYaw = (s16) (gLakituState.yaw - gMarioState->faceAngle[1]);
-        if (headYaw > 0x3C71) headYaw = 0x3C71;
-        if (headYaw < -0x3C71) headYaw = -0x3C71;
-        if (cameraPitch > 0x4000) cameraPitch = 0x4000;
-        if (cameraPitch < -0x4000) cameraPitch = -0x4000;
-        f32 headX = -(f32) cameraPitch * (3.14159265f / 32768.0f);
-        f32 headY = -(f32) headYaw * (3.14159265f / 32768.0f);
+
+        if (hasPlayerState) {
+            f32 cameraDistance;
+            s16 cameraPitch, cameraYaw;
+            vec3f_get_dist_and_angle(gLakituState.pos, gLakituState.focus,
+                                     &cameraDistance, &cameraPitch, &cameraYaw);
+            s16 headYaw = (s16) (gLakituState.yaw - gMarioState->faceAngle[1]);
+            if (headYaw > 0x3C71) headYaw = 0x3C71;
+            if (headYaw < -0x3C71) headYaw = -0x3C71;
+            if (cameraPitch > 0x4000) cameraPitch = 0x4000;
+            if (cameraPitch < -0x4000) cameraPitch = -0x4000;
+            headX = -(f32) cameraPitch * (3.14159265f / 32768.0f);
+            headY = -(f32) headYaw * (3.14159265f / 32768.0f);
+        }
 
         s32 joint = 0;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk,
+                         sSteveSpeed, sSteveAge, sneak, headX, headY, sSteveSwing);
     }
     return NULL;
 }
