@@ -6,6 +6,7 @@
 #include "types.h"
 
 #include "area.h"
+#include "camera.h"
 #include "game_init.h"
 #include "engine/math_util.h"
 #include "level_update.h"
@@ -48,7 +49,7 @@ static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
 }
 
-static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak) {
+static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak, f32 headX, f32 headY) {
     for (; node != NULL; node = node->next) {
         if (node->type == GRAPH_NODE_TYPE_TRANSLATION_ROTATION) {
             struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
@@ -84,7 +85,7 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             part->rotation[1] = steve_rad_to_angle(-ry);
             part->rotation[2] = steve_rad_to_angle(-rz);
         }
-        if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak);
+        if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak, headX, headY);
     }
 }
 
@@ -98,8 +99,18 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         sSteveWalk += sSteveSpeed * 0.667f;
         sSteveAge += 0.667f;
         s32 sneak = (gMarioState->action == ACT_START_CROUCHING || gMarioState->action == ACT_CROUCHING || gMarioState->action == ACT_CROUCH_SLIDE);
+        f32 cameraDistance;
+        s16 cameraPitch, cameraYaw;
+        vec3f_get_dist_and_angle(gLakituState.pos, gLakituState.focus, &cameraDistance, &cameraPitch, &cameraYaw);
+        s16 headYaw = (s16) (gLakituState.yaw - gMarioState->faceAngle[1]);
+        if (headYaw > 0x3C71) headYaw = 0x3C71;
+        if (headYaw < -0x3C71) headYaw = -0x3C71;
+        if (cameraPitch > 0x4000) cameraPitch = 0x4000;
+        if (cameraPitch < -0x4000) cameraPitch = -0x4000;
+        f32 headX = -(f32) cameraPitch * (3.14159265f / 32768.0f);
+        f32 headY = -(f32) headYaw * (3.14159265f / 32768.0f);
         s32 joint = 0;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak, headX, headY);
     }
     return NULL;
 }
