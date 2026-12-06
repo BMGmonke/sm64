@@ -39,26 +39,52 @@ static s16 sFlyingCarpetRippleTimer = 0;
 
 s8 gFlyingCarpetState;
 
-// Apply the Minecraft HumanoidModel limb pose to Steve's translation/rotation nodes.
-// The traversal order matches the 20-joint Steve geo layout.
-static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 walk, f32 speed, f32 idle) {
+// Minecraft HumanoidModel.setupAnim port for the six-part Steve rig.
+static f32 sSteveWalk = 0.0f;
+static f32 sSteveSpeed = 0.0f;
+static f32 sSteveAge = 0.0f;
+
+static s16 steve_rad_to_angle(f32 radians) {
+    return (s16) (radians * (32768.0f / 3.14159265f));
+}
+
+static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls, f32 age, s32 sneak) {
     for (; node != NULL; node = node->next) {
         if (node->type == GRAPH_NODE_TYPE_TRANSLATION_ROTATION) {
             struct GraphNodeTranslationRotation *part = (struct GraphNodeTranslationRotation *) node;
             s32 i = (*joint)++;
-            s16 swing = (s16) (walk * 0x10000 / (2.0f * 3.14159265f));
-            s16 idleX = (s16) (sins((s16) (idle * 0x1000)) * 0x0200);
-            if (i == 2) part->rotation[0] = (s16) (0x0800 * (gMarioState->action == ACT_START_CROUCHING));
-            if (i == 3) {
-                part->rotation[0] = 0;
-                part->rotation[1] = 0;
-            } else if (i == 5 || i == 9) {
-                part->rotation[0] = (s16) (coss(swing + (i == 5 ? 0x8000 : 0)) * speed * 0x1800) + idleX;
-            } else if (i == 13 || i == 17) {
-                part->rotation[0] = (s16) (coss(swing + (i == 13 ? 0 : 0x8000)) * speed * 0x1C00);
+            f32 rx = 0.0f, ry = 0.0f, rz = 0.0f;
+            f32 px = 0.0f, py = 0.0f, pz = 0.0f;
+            f32 idleX = coss((s16) (age * 0x05C0)) * 0.05f + 0.05f;
+            f32 idleSwing = sins((s16) (age * 0x0440)) * 0.05f;
+            if (i == 1) {
+                py = 192.0f;
+            } else if (i == 2) {
+                rx = 0.5f * sneak;
+                py = 96.0f + 25.6f * sneak;
+            } else if (i == 3) {
+                rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * ls + 0.4f * sneak + idleSwing;
+                rz = idleX;
+                px = -40.0f; py = 176.0f + 25.6f * sneak;
+            } else if (i == 4) {
+                rx = coss((s16) (lp * 0x6AA2)) * ls + 0.4f * sneak - idleSwing;
+                rz = -idleX;
+                px = 40.0f; py = 176.0f + 25.6f * sneak;
+            } else if (i == 5) {
+                rx = coss((s16) (lp * 0x6AA2)) * 1.4f * ls;
+                px = -15.2f; py = 96.0f + 1.6f * sneak; pz = 32.0f * sneak;
+            } else if (i == 6) {
+                rx = coss((s16) (lp * 0x6AA2 + 0x8000)) * 1.4f * ls;
+                px = 15.2f; py = 96.0f + 1.6f * sneak; pz = 32.0f * sneak;
             }
+            part->translation[0] = (s16) px;
+            part->translation[1] = (s16) py;
+            part->translation[2] = (s16) pz;
+            part->rotation[0] = steve_rad_to_angle(rx);
+            part->rotation[1] = steve_rad_to_angle(-ry);
+            part->rotation[2] = steve_rad_to_angle(-rz);
         }
-        if (node->children != NULL) steve_pose_nodes(node->children, joint, walk, speed, idle);
+        if (node->children != NULL) steve_pose_nodes(node->children, joint, lp, ls, age, sneak);
     }
 }
 
@@ -68,13 +94,15 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         if (speed < 0.0f) speed = -speed;
         if (speed > 32.0f) speed = 32.0f;
         speed /= 32.0f;
+        sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
+        sSteveWalk += sSteveSpeed * 0.667f;
+        sSteveAge += 0.667f;
+        s32 sneak = (gMarioState->action == ACT_START_CROUCHING);
         s32 joint = 0;
-        f32 walk = (f32) gGlobalTimer * 0.35f;
-        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, walk, speed, (f32) gGlobalTimer);
+        steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk, sSteveSpeed, sSteveAge, sneak);
     }
     return NULL;
 }
-
 
 /**
  * Create a vertex with the given parameters and insert it into `vtx` at
