@@ -125,7 +125,7 @@ with out.open("w") as f:
         f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
         f.write("    gsDPSetTextureLOD(G_TL_TILE),\n")
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
-        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\\n")
+        f.write("    gsSPClearGeometryMode(G_LIGHTING | G_CULL_BACK | G_CULL_FRONT),\n")
         f.write("    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),\n")
         base_tex = "steve_skin_lower_texture" if part["base_bank"] else "steve_skin_texture"
         overlay_tex = "steve_skin_lower_texture" if part["overlay_bank"] else "steve_skin_texture"
