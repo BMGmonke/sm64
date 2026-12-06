@@ -1,6 +1,7 @@
 #include <ultra64.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "engine/math_util.h"
 #include "engine/surface_collision.h"
 #include "mario.h"
@@ -533,7 +534,15 @@ u32 should_strengthen_gravity_for_jump_ascent(struct MarioState *m) {
 }
 
 void apply_gravity(struct MarioState *m) {
-    if (m->action == ACT_TWIRLING && m->vel[1] < 0.0f) {
+    if (m->action == ACT_JUMP || m->action == ACT_DOUBLE_JUMP
+        || m->action == ACT_TRIPLE_JUMP || m->action == ACT_FREEFALL
+        || m->action == ACT_HOLD_JUMP || m->action == ACT_HOLD_FREEFALL) {
+        /* Minecraft's (vy - 0.08) * 0.98, converted from 20 TPS to 30 FPS. */
+        m->vel[1] = (m->vel[1] - STEVE_MC_GRAVITY) * STEVE_MC_VERTICAL_DRAG;
+        if (m->vel[1] < STEVE_MC_TERMINAL_VELOCITY) {
+            m->vel[1] = STEVE_MC_TERMINAL_VELOCITY;
+        }
+    } else if (m->action == ACT_TWIRLING && m->vel[1] < 0.0f) {
         apply_twirl_gravity(m);
     } else if (m->action == ACT_SHOT_FROM_CANNON) {
         m->vel[1] -= 1.0f;
