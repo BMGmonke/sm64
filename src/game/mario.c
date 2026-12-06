@@ -45,7 +45,7 @@ u8 unused80339F1C[20];
  * Checks if Mario's animation has reached its end point.
  */
 s32 is_anim_at_end(struct MarioState *m) {
-    UNUSED m;
+    (void) m;
     return FALSE;
 }
 
@@ -53,7 +53,7 @@ s32 is_anim_at_end(struct MarioState *m) {
  * Checks if Mario's animation has surpassed 2 frames before its end point.
  */
 s32 is_anim_past_end(struct MarioState *m) {
-    UNUSED m;
+    (void) m;
     return FALSE;
 }
 
@@ -62,8 +62,8 @@ s32 is_anim_past_end(struct MarioState *m) {
  */
 s16 set_mario_animation(struct MarioState *m, s32 targetAnimID) {
     /* Steve uses a procedural rig; Mario animation IDs are not valid. */
-    UNUSED m;
-    UNUSED targetAnimID;
+    (void) m;
+    (void) targetAnimID;
     return 0;
 }
 
@@ -72,9 +72,9 @@ s16 set_mario_animation(struct MarioState *m, s32 targetAnimID) {
  * slowed down via acceleration.
  */
 s16 set_mario_anim_with_accel(struct MarioState *m, s32 targetAnimID, s32 accel) {
-    UNUSED m;
-    UNUSED targetAnimID;
-    UNUSED accel;
+    (void) m;
+    (void) targetAnimID;
+    (void) accel;
     return 0;
 }
 
@@ -82,13 +82,13 @@ s16 set_mario_anim_with_accel(struct MarioState *m, s32 targetAnimID, s32 accel)
  * Sets the animation to a specific "next" frame from the frame given.
  */
 void set_anim_to_frame(struct MarioState *m, s16 animFrame) {
-    UNUSED m;
-    UNUSED animFrame;
+    (void) m;
+    (void) animFrame;
 }
 
 s32 is_anim_past_frame(struct MarioState *m, s16 animFrame) {
-    UNUSED m;
-    UNUSED animFrame;
+    (void) m;
+    (void) animFrame;
     return FALSE;
 }
 
@@ -97,8 +97,8 @@ s32 is_anim_past_frame(struct MarioState *m, s16 animFrame) {
  * and returns the animation's flags.
  */
 s16 find_mario_anim_flags_and_translation(struct Object *obj, s32 yaw, Vec3s translation) {
-    UNUSED obj;
-    UNUSED yaw;
+    (void) obj;
+    (void) yaw;
     translation[0] = translation[1] = translation[2] = 0;
     return 0;
 }
@@ -107,14 +107,14 @@ s16 find_mario_anim_flags_and_translation(struct Object *obj, s32 yaw, Vec3s tra
  * Updates Mario's position from his animation's translation.
  */
 void update_mario_pos_for_anim(struct MarioState *m) {
-    UNUSED m;
+    (void) m;
 }
 
 /**
  * Finds the vertical translation from Mario's animation.
  */
 s16 return_mario_anim_y_translation(struct MarioState *m) {
-    UNUSED m;
+    (void) m;
     return 0;
 }
 
