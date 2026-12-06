@@ -108,7 +108,8 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         /* Measure the player's real displacement as well as SM64 velocity.
          * This keeps the rig animated during action transitions and scripted
          * movement where forwardVel/vel can be stale or temporarily zero. */
-        f32 speed = fabsf(gMarioState->forwardVel);
+        f32 speed = gMarioState->forwardVel;
+        if (speed < 0.0f) speed = -speed;
         f32 dx = gMarioState->pos[0] - sSteveLastPos[0];
         f32 dz = gMarioState->pos[2] - sSteveLastPos[2];
         if (sSteveHasLastPos) {
