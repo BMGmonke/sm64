@@ -16,6 +16,9 @@ extern const Gfx burn_smoke_seg4_dl_04022028[];
 extern const Gfx burn_smoke_seg4_dl_04022048[];
 extern const Gfx burn_smoke_seg4_dl_04022070[];
 
+// Steve player model
+extern const GeoLayout steve_geo[];
+
 // mario
 extern const GeoLayout mario_geo_face_and_wings[];
 extern const GeoLayout mario_geo_left_hand[];

@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "steve_physics.h"
 #include "mario.h"
 #include "audio/external.h"
 #include "engine/math_util.h"
@@ -432,36 +433,44 @@ s32 update_decelerating_speed(struct MarioState *m) {
 }
 
 void update_walking_speed(struct MarioState *m) {
-    f32 maxTargetSpeed;
-    f32 targetSpeed;
+    f32 inputMag = m->intendedMag / 32.0f;
+    f32 inputX;
+    f32 inputZ;
+    f32 speed;
 
-    if (m->floor != NULL && m->floor->type == SURFACE_SLOW) {
-        maxTargetSpeed = 24.0f;
-    } else {
-        maxTargetSpeed = 32.0f;
+    if (inputMag > 1.0f) {
+        inputMag = 1.0f;
     }
 
-    targetSpeed = m->intendedMag < maxTargetSpeed ? m->intendedMag : maxTargetSpeed;
+    /* Minecraft tick(): normalize the input vector before rotating it by yaw. */
+    inputX = sins(m->intendedYaw) * inputMag;
+    inputZ = coss(m->intendedYaw) * inputMag;
 
-    if (m->quicksandDepth > 10.0f) {
-        targetSpeed *= 6.25 / m->quicksandDepth;
+    /*
+     * The HTML engine adds acceleration to the existing world-space velocity.
+     * Keep the vector in slideVelX/Z so releasing or changing direction retains
+     * Minecraft's momentum instead of snapping Mario's heading to the stick.
+     */
+    m->slideVelX += inputX * STEVE_MC_GROUND_ACCEL;
+    m->slideVelZ += inputZ * STEVE_MC_GROUND_ACCEL;
+
+    speed = sqrtf(m->slideVelX * m->slideVelX + m->slideVelZ * m->slideVelZ);
+    m->forwardVel = speed;
+    if (speed > 0.001f) {
+        m->faceAngle[1] = atan2s(m->slideVelX, m->slideVelZ);
     }
 
-    if (m->forwardVel <= 0.0f) {
-        m->forwardVel += 1.1f;
-    } else if (m->forwardVel <= targetSpeed) {
-        m->forwardVel += 1.1f - m->forwardVel / 43.0f;
-    } else if (m->floor->normal.y >= 0.95f) {
-        m->forwardVel -= 1.0f;
-    }
+    /* The HTML applies ground drag after collision movement; SM64's step uses
+       this velocity immediately, so drag is applied at the end of this update. */
+    m->slideVelX *= STEVE_MC_GROUND_FRICTION;
+    m->slideVelZ *= STEVE_MC_GROUND_FRICTION;
+    m->forwardVel = sqrtf(m->slideVelX * m->slideVelX + m->slideVelZ * m->slideVelZ);
+    m->vel[0] = m->slideVelX;
+    m->vel[1] = 0.0f;
+    m->vel[2] = m->slideVelZ;
 
-    if (m->forwardVel > 48.0f) {
-        m->forwardVel = 48.0f;
-    }
-
-    m->faceAngle[1] =
-        m->intendedYaw - approach_s32((s16)(m->intendedYaw - m->faceAngle[1]), 0, 0x800, 0x800);
-    apply_slope_accel(m);
+    mario_update_moving_sand(m);
+    mario_update_windy_ground(m);
 }
 
 s32 should_begin_sliding(struct MarioState *m) {
