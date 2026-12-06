@@ -69,7 +69,7 @@ with geom.open("w") as f:
                 verts.append((x,y,z,s*32,t*32))
         f.write(f"static const Vtx steve_{name}_vtx[24] = {{\n")
         for x,y,z,s,t in verts:
-            f.write(f"    {{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}},\n")
+            f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\n")
         f.write("};\n")
         f.write(f"static const Gfx steve_{name}_dl[] = {{\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
