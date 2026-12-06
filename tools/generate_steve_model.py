@@ -9,8 +9,8 @@ if skin.size != (64, 32):
     raise SystemExit(f"Expected 64x32 classic skin, got {skin.size}")
 
 # Match the HTML's 64x64 canvas and legacy left-limb mirroring exactly.
-atlas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-atlas.paste(skin, (0, 0))
+# White geometry-test atlas: bypass skin and UV sampling entirely.
+atlas = Image.new("RGBA", (64, 64), (255, 255, 255, 255))
 
 def mirror_region(sx, sy, w, h, dx, dy):
     region = atlas.crop((sx, sy, sx + w, sy + h))
@@ -135,17 +135,7 @@ with out.open("w") as f:
         for face in range(6):
             i = face * 4
             f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
-        f.write("    gsDPPipeSync(),\n")
-        f.write("    gsDPSetAlphaCompare(G_AC_THRESHOLD),\n")
-        f.write("    gsDPSetBlendColor(0, 0, 0, 0x80),\n")
-        f.write("    gsDPSetCombineMode(G_CC_MODULATERGBA, G_CC_MODULATERGBA),\n")
-        f.write(f"    gsDPLoadTextureBlock({overlay_tex}, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_CLAMP, G_TX_CLAMP, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\n")
-        f.write("    gsDPSetTextureFilter(G_TF_POINT),\n")
-        f.write(f"    gsSPVertex(steve_{name}_overlay_vtx, 24, 0),\n")
-        for face in range(6):
-            i = face * 4
-            f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i}, {i+2}, {i+3}, 0),\n")
-        f.write("    gsDPSetAlphaCompare(G_AC_NONE),\n")
+        # Omit the overlay shell for the plain white block test.
         f.write("    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),\n")
         f.write("    gsSPSetGeometryMode(G_CULL_BACK),\n")
         f.write("    gsSPEndDisplayList(),\n};\n")
