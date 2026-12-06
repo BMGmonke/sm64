@@ -103,10 +103,14 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
 
 Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *context) {
     if (callContext == GEO_CONTEXT_RENDER && gCurGraphNodeObject != NULL && gMarioState != NULL) {
-        /* Use world-space horizontal velocity; forwardVel can remain stale during
-         * several SM64 action transitions and cutscene exits. */
-        f32 speed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
-                        + gMarioState->vel[2] * gMarioState->vel[2]);
+        /* SM64's forwardVel is the authoritative locomotion speed used by
+         * its own player animation system. Keep horizontal velocity as a
+         * fallback for cutscenes and actions that update vel directly. */
+        f32 speed = fabsf(gMarioState->forwardVel);
+        f32 horizontalSpeed = sqrtf(gMarioState->vel[0] * gMarioState->vel[0]
+                                   + gMarioState->vel[2] * gMarioState->vel[2]);
+        if (horizontalSpeed > speed) speed = horizontalSpeed;
+        if ((gMarioState->action & ACT_FLAG_MOVING) && speed < 8.0f) speed = 8.0f;
         if (speed > 32.0f) speed = 32.0f;
         speed /= 32.0f;
         sSteveSpeed += (speed - sSteveSpeed) * 0.35f;
