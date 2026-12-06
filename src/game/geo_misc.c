@@ -69,26 +69,27 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
             f32 f2 = sins(steve_rad_to_angle(sw * 3.14159265f)) * -(headX - 0.7f) * 0.75f;
             f32 idleX = coss((s16) (age * 0x03AB)) * 0.05f + 0.05f;
             f32 idleSwing = sins((s16) (age * 0x02BB)) * 0.05f;
-            if (i == 1) {
+            /* Child 1 is the rig's shared root translation; actual body parts are 2..7. */
+            if (i == 2) {
                 rx = headX; ry = headY;
                 py = 120.0f - 21.0f * sneak;
-            } else if (i == 2) {
+            } else if (i == 3) {
                 rx = 0.5f * sneak; ry = bY;
                 py = 120.0f - 16.0f * sneak;
-            } else if (i == 3) {
+            } else if (i == 4) {
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * ls - f1 * 1.2f - f2 + 0.4f * sneak + idleSwing;
                 ry = bY * 2.0f;
                 rz = idleX + sins(steve_rad_to_angle(sw * 3.14159265f)) * -0.4f;
                 px = -coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = -sins(steve_rad_to_angle(bY)) * 25.0f;
-            } else if (i == 4) {
+            } else if (i == 5) {
                 rx = coss((s16) (lp * 0x1B24)) * ls + bY + 0.4f * sneak - idleSwing;
                 ry = bY;
                 rz = -idleX;
                 px = coss(steve_rad_to_angle(bY)) * 25.0f; py = 110.0f - 16.0f * sneak; pz = sins(steve_rad_to_angle(bY)) * 25.0f;
-            } else if (i == 5) {
+            } else if (i == 6) {
                 rx = coss((s16) (lp * 0x1B24)) * 1.4f * ls;
                 px = -9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
-            } else if (i == 6) {
+            } else if (i == 7) {
                 rx = coss((s16) (lp * 0x1B24 + 0x8000)) * 1.4f * ls;
                 px = 9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
             }
