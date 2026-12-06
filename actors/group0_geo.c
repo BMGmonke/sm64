@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "sm64.h"
 #include "geo_commands.h"
+#include "game/geo_misc.h"
 
 #include "make_const_nonconst.h"
 
