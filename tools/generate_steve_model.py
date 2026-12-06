@@ -102,8 +102,8 @@ def cube_vertices(cube, bank):
             x, y, z = corners[i]
             s, t = uv[i]
             # Disable directional lighting for exact skin colors; Vtx.cn becomes RGBA.
-        verts.append((round((x+xo)*5), round(y*5), round(z*5),
-                          round(s*32), round(t*32), 255, 255, 255))
+            verts.append((round((x+xo)*5), round(y*5), round(z*5),
+                           round(s*32), round(t*32), 255, 255, 255))
     return verts
 
 def write_vertices(f, name, suffix, vertices):
