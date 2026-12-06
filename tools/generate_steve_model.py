@@ -77,14 +77,14 @@ with out.open("w") as f:
     for name, cubes in PARTS.items():
         for ci, cube in enumerate(cubes):
             verts = cube_vertices(*cube)
-            f.write(f"static const Vtx steve_{name}_vtx_{ci}[36] = {{\\n")
+            f.write(f"static const Vtx steve_{name}_vtx_{ci}[24] = {{\\n")
             for x, y, z, s, t in verts:
                 f.write(f"    {{{{{{{x}, {y}, {z}}}, 0, {{{s}, {t}}}, {{255,255,255,255}}}}}},\\n")
             f.write("};\\n")
         f.write(f"const Gfx steve_{name}_dl[] = {{\\n")
         f.write("    gsDPLoadTextureBlock(steve_skin_texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 5, G_TX_NOLOD, G_TX_NOLOD),\\n")
         for ci in range(len(cubes)):
-            f.write(f"    gsSPVertex(steve_{name}_vtx_{ci}, 36, 0),\\n")
+            f.write(f"    gsSPVertex(steve_{name}_vtx_{ci}, 24, 0),\\n")
             for i in range(0, 36, 6):
                 f.write(f"    gsSP2Triangles({i}, {i+1}, {i+2}, 0, {i+3}, {i+4}, {i+5}, 0),\\n")
         f.write("    gsSPEndDisplayList(),\\n};\\n")
