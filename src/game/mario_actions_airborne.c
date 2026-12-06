@@ -237,6 +237,9 @@ void update_air_without_turn(struct MarioState *m) {
                            * STEVE_MC_AIR_FRICTION;
             m->forwardVel = sqrtf(m->slideVelX * m->slideVelX
                                   + m->slideVelZ * m->slideVelZ);
+            if (m->forwardVel > 0.001f) {
+                m->faceAngle[1] = atan2s(m->slideVelX, m->slideVelZ);
+            }
             m->vel[0] = m->slideVelX;
             m->vel[2] = m->slideVelZ;
             return;
