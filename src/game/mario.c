@@ -1294,17 +1294,45 @@ void update_mario_joystick_inputs(struct MarioState *m) {
     struct Controller *controller = m->controller;
     f32 mag = ((controller->stickMag / 64.0f) * (controller->stickMag / 64.0f)) * 64.0f;
 
-    if (m->squishTimer == 0) {
-        m->intendedMag = mag / 2.0f;
-    } else {
-        m->intendedMag = mag / 8.0f;
-    }
+    if (gSteveFirstPerson) {
+        u16 buttons = controller->buttonDown;
+        s32 forward = (buttons & U_JPAD) != 0;
+        s32 backward = (buttons & D_JPAD) != 0;
+        s32 left = (buttons & L_JPAD) != 0;
+        s32 right = (buttons & R_JPAD) != 0;
 
-    if (m->intendedMag > 0.0f) {
-        m->intendedYaw = atan2s(-controller->stickY, controller->stickX) + m->area->camera->yaw;
-        m->input |= INPUT_NONZERO_ANALOG;
+        /* D-pad movement; analog stick is reserved for looking. */
+        m->intendedMag = (forward || backward || left || right) ? 32.0f : 0.0f;
+        if (forward || backward || left || right) {
+            s16 moveOffset = 0;
+            if (forward && right) moveOffset = -0x2000;
+            else if (forward && left) moveOffset = 0x2000;
+            else if (backward && right) moveOffset = -0x6000;
+            else if (backward && left) moveOffset = 0x6000;
+            else if (backward) moveOffset = 0x8000;
+            else if (right) moveOffset = -0x4000;
+            else if (left) moveOffset = 0x4000;
+            m->intendedYaw = m->faceAngle[1] + moveOffset;
+            m->input |= INPUT_NONZERO_ANALOG;
+        } else {
+            m->intendedYaw = m->faceAngle[1];
+        }
+
+        /* Horizontal stick movement rotates the first-person view. */
+        m->faceAngle[1] -= (s16) (controller->stickX * 0x20);
     } else {
-        m->intendedYaw = m->faceAngle[1];
+        if (m->squishTimer == 0) {
+            m->intendedMag = mag / 2.0f;
+        } else {
+            m->intendedMag = mag / 8.0f;
+        }
+
+        if (m->intendedMag > 0.0f) {
+            m->intendedYaw = atan2s(-controller->stickY, controller->stickX) + m->area->camera->yaw;
+            m->input |= INPUT_NONZERO_ANALOG;
+        } else {
+            m->intendedYaw = m->faceAngle[1];
+        }
     }
 }
 
