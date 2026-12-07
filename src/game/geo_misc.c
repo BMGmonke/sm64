@@ -101,15 +101,17 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
                  * and down so it occupies the lower-right of the view. */
                 if (gSteveFirstPerson) {
                     if (i != 3) {
+                        /* Explicitly suppress torso, head, other arm, and legs. */
                         node->flags |= GRAPH_RENDER_INVISIBLE;
                     } else {
                         node->flags &= ~GRAPH_RENDER_INVISIBLE;
-                        px = -38.0f;
-                        py = 100.0f;
-                        pz = 34.0f;
-                        rx = -0.95f + idleSwing * 0.35f;
+                        /* Put the hand at screen-right and low, clear of the torso. */
+                        px = 38.0f;
+                        py = 72.0f;
+                        pz = 70.0f;
+                        rx = -0.72f + idleSwing * 0.25f;
                         ry = 0.0f;
-                        rz = -0.12f;
+                        rz = 0.10f;
                     }
                 } else {
                     node->flags &= ~GRAPH_RENDER_INVISIBLE;
