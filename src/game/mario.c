@@ -1296,10 +1296,11 @@ void update_mario_joystick_inputs(struct MarioState *m) {
 
     if (gSteveFirstPerson) {
         u16 buttons = controller->buttonDown;
-        s32 forward = (buttons & U_JPAD) != 0;
-        s32 backward = (buttons & D_JPAD) != 0;
-        s32 left = (buttons & L_JPAD) != 0;
-        s32 right = (buttons & R_JPAD) != 0;
+        /* Accept both the N64 D-pad and the emulator's visible C-button arrows. */
+        s32 forward = (buttons & (U_JPAD | U_CBUTTONS)) != 0;
+        s32 backward = (buttons & (D_JPAD | D_CBUTTONS)) != 0;
+        s32 left = (buttons & (L_JPAD | L_CBUTTONS)) != 0;
+        s32 right = (buttons & (R_JPAD | R_CBUTTONS)) != 0;
 
         /* D-pad movement; analog stick is reserved for looking. */
         m->intendedMag = (forward || backward || left || right) ? 32.0f : 0.0f;
