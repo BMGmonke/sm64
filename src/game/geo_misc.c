@@ -195,7 +195,6 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         }
 
         s32 joint = 0;
-        sStevePartDisplayListsSaved = FALSE;
         steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk,
                          sSteveSpeed, sSteveAge, 0, headX, headY, sSteveSwing);
         sStevePartDisplayListsSaved = TRUE;
