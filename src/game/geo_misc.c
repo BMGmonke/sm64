@@ -52,6 +52,8 @@ static f32 sSteveSwing = 0.0f;
 static Vec3f sSteveLastPos = { 0.0f, 0.0f, 0.0f };
 static s32 sSteveHasLastPos = FALSE;
 static s16 sSteveLastUpdate = -1;
+static void *sStevePartDisplayLists[7];
+static s32 sStevePartDisplayListsSaved = FALSE;
 
 static s16 steve_rad_to_angle(f32 radians) {
     return (s16) (radians * (32768.0f / 3.14159265f));
@@ -97,24 +99,27 @@ static void steve_pose_nodes(struct GraphNode *node, s32 *joint, f32 lp, f32 ls,
                 px = 9.5f; py = 60.0f - 1.0f * sneak; pz = -20.0f * sneak;
             }
             if (i >= 1 && i <= 6) {
-                /* First person keeps only the right arm visible. Move it forward
-                 * and down so it occupies the lower-right of the view. */
-                if (gSteveFirstPerson) {
-                    if (i != 3) {
-                        /* Explicitly suppress torso, head, other arm, and legs. */
-                        node->flags |= GRAPH_RENDER_INVISIBLE;
-                    } else {
-                        node->flags &= ~GRAPH_RENDER_INVISIBLE;
-                        /* Put the hand at screen-right and low, clear of the torso. */
-                        px = 38.0f;
-                        py = 72.0f;
-                        pz = 70.0f;
-                        rx = -0.72f + idleSwing * 0.25f;
-                        ry = 0.0f;
-                        rz = 0.10f;
-                    }
+                /* Cache each real display-list pointer before hiding parts. The
+                 * renderer does not honor GRAPH_RENDER_INVISIBLE on individual
+                 * transform nodes; a NULL displayList is what actually suppresses
+                 * that part's geometry. */
+                if (!sStevePartDisplayListsSaved) {
+                    sStevePartDisplayLists[i] = part->displayList;
+                }
+                if (gSteveFirstPerson && i != 3) {
+                    part->displayList = NULL;
                 } else {
-                    node->flags &= ~GRAPH_RENDER_INVISIBLE;
+                    part->displayList = sStevePartDisplayListsSaved
+                        ? sStevePartDisplayLists[i] : part->displayList;
+                }
+                if (gSteveFirstPerson && i == 3) {
+                    /* Keep only the right arm and move it into the lower-right view. */
+                    px = 38.0f;
+                    py = 72.0f;
+                    pz = 70.0f;
+                    rx = -0.72f + idleSwing * 0.25f;
+                    ry = 0.0f;
+                    rz = 0.10f;
                 }
                 part->translation[0] = (s16) px;
                 part->translation[1] = (s16) py;
@@ -190,8 +195,10 @@ Gfx *geo_steve_pose(s32 callContext, struct GraphNode *node, UNUSED void *contex
         }
 
         s32 joint = 0;
+        sStevePartDisplayListsSaved = FALSE;
         steve_pose_nodes(gCurGraphNodeObject->sharedChild, &joint, sSteveWalk,
                          sSteveSpeed, sSteveAge, 0, headX, headY, sSteveSwing);
+        sStevePartDisplayListsSaved = TRUE;
     }
     return NULL;
 }
